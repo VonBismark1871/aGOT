@@ -1,0 +1,20 @@
+{
+  "date_ingame": "298 AC, early spring",
+  "king": "Robert Baratheon (alive)",
+  "hand_of_the_king": "Eddard Stark (recently appointed, reluctant)",
+  "active_threats": [
+    "Wildlings massing beyond the Wall",
+    "Jon Arryn's mysterious death uninvestigated",
+    "Targaryen exiles seek army in Essos"
+  ],
+  "completed_quests": [],
+  "active_quests": [],
+  "notable_deaths": [],
+  "world_events": [
+    "Jon Arryn (former Hand) died suddenly in King's Landing — foul play suspected",
+    "Ned Stark named new Hand, has travelled south to King's Landing",
+    "Daenerys Targaryen married Khal Drogo in Essos",
+    "The Night's Watch loses rangers beyond the Wall with increasing frequency"
+  ],
+  "session_count": 0
+}

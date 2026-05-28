@@ -1,0 +1,26 @@
+{
+  "name": null,
+  "age": null,
+  "gender": null,
+  "background": null,
+  "house": null,
+  "location": null,
+  "attributes": {
+    "STR": null,
+    "AGI": null,
+    "CUN": null,
+    "PRE": null,
+    "KNO": null
+  },
+  "derived": {
+    "HP": null,
+    "HP_max": null,
+    "Gold_dragons": 0,
+    "Silver_stags": 0,
+    "Copper_stars": 0
+  },
+  "skills": [],
+  "inventory": [],
+  "traits": [],
+  "status": "character_creation"
+}
