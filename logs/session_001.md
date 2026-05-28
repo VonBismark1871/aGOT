@@ -1,13 +1,16 @@
-# Session 001 — Character Creation
+# Session 001 — Engine Setup
 
 **Date (real):** 2026-05-28  
-**Date (in-game):** 298 AC, early spring
+**Date (in-game):** 305 AC, late summer
 
-## Events
-- Session started. Character creation in progress.
+## Setup
+- Decided on 305 AC setting — the realm in civil war after War of Five Kings
+- Aegon VI has claimed the throne and holds Storm's End with Golden Company
+- Daenerys Targaryen commands three dragons from Dragonstone — **Rival claimant**
+- The realm is broken; loyalty is for sale; every choice has a cost in blood or gold
 
-## Decisions Made
-- (none yet)
+## Scenario
+Aegon Targaryen has taken Storm's End. The Golden Company follows him. The Reach burns.  
+Dorne watches and waits. King's Landing clings to power. And somewhere east, Daenerys sharpens her dragons.
 
-## Dice Rolls
-- (none yet)
+The game now begins. Every lord will test you. Every promise will come due.

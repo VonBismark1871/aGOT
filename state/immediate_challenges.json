@@ -1,0 +1,61 @@
+{
+  "title": "Challenges Facing Aegon at Storm's End",
+  "date": "305 AC, late summer",
+
+  "challenge_1": {
+    "name": "Supply & Loyalty",
+    "detail": "Storm's End is taken, but the Golden Company bleeds gold every day. 8,000 mercenaries must eat, must be paid. The Reach is war-torn, cannot supply you. Riverlands are devastated. You have 3 months of coin before mutiny.",
+    "options": [
+      "Raid the Reach mercilessly for supplies (brutal, but fast) — gains gold, loses future lords",
+      "March immediately on King's Landing to end war quickly (risky, armies converge) — wins fast or dies fast",
+      "Seek alliance with Dorne (Aegon is half-Dornish) — gains supplies and soldiers, but owes Dorne the kingdom",
+      "Negotiate with Vale lords for gold (they're rich, isolated, scared) — slow but safer"
+    ]
+  },
+
+  "challenge_2": {
+    "name": "Daenerys Targaryen",
+    "detail": "Reports: Daenerys holds Dragonstone with three living dragons. Her claim is older. Her dragons burn steel and stone. She will NOT accept a rival. Sooner or later, one of you dies.",
+    "options": [
+      "Send envoy to negotiate/bend knee (gamble: she accepts or burns the messenger)",
+      "March east to Dragonstone and force battle (catastrophic if you lose; dragons are unstoppable)",
+      "Ignore her and consolidate the west (she consolidates the east; war inevitable but on YOUR terms)",
+      "Seek alliance with lords who hate Daenerys (some exist; they fear dragons more than Lannisters)"
+    ]
+  },
+
+  "challenge_3": {
+    "name": "Your True Identity",
+    "detail": "Only Jon Connington knows: are you truly Rhaegar's son? Or the world's most dangerous lie? Some maesters have doubts. Littlefinger (if alive) would sell this secret. Varys (if alive) might use it.",
+    "options": [
+      "Claim your identity openly, prove it with blood magic or Valyrian steel (powerful, but if false you're doomed)",
+      "Keep it secret, rule on merit alone (safer, but Connington is your only proof and he ages)",
+      "Lean into the mystery — let lords guess and hope (keeps enemies uncertain)",
+      "Confide in an ally for insurance (pick one lord to hold this secret; huge leverage over you)"
+    ]
+  },
+
+  "challenge_4": {
+    "name": "The Lannister Remnant",
+    "detail": "King's Landing still holds. Cersei still schemes. But she's weak. Do you crush her quickly or let her bleed herself fighting Daenerys?",
+    "options": [
+      "Siege King's Landing now (ties up army, long, expensive, Daenerys could attack your flank)",
+      "Offer peace to Cersei if she yields the throne (she refuses, but commits her to the south)",
+      "Ignore her and let Daenerys and Cersei fight (you stay strong, pick up pieces later)",
+      "Send assassins/agents to destabilize the Red Keep from within (slow, unreliable, but no army cost)"
+    ]
+  },
+
+  "challenge_5": {
+    "name": "Your Advisors",
+    "detail": "Jon Connington is brilliant but dying (greyscale is creeping). The Golden Company captains want to go home or go richer. You have no maester, no spymaster, no one to advise on the smaller games.",
+    "options": [
+      "Recruit from former Small Council (Varys? Littlefinger? — if alive, but you need to find and turn them)",
+      "Raise new people from your army (faster, but untested)",
+      "Rely on Connington alone (risky; his death leaves you blind)",
+      "Seek counsel from Great Houses (Dorne, Vale, Reach lords — but you become indebted to each)"
+    ]
+  },
+
+  "first_decision": "What is your FIRST move as King at Storm's End? You have weeks before decision point. Choose wisely — gold runs out, enemies gather, and winter is coming."
+}

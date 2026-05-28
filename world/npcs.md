@@ -1,41 +1,77 @@
-# Notable NPCs
+# Notable NPCs — 305 AC
 
-## King's Landing
+## Aegon's Inner Circle
 
-### King Robert Baratheon
-Age 35 (looks 50). Fat, bearded, once a great warrior.  
-Disposition: Jovial, drunk, careless about ruling. Nostalgic for the rebellion.  
-Wants: To drink, hunt, and forget Cersei.  
-Relationship to player: Neutral (adjusts with reputation)
+### Jon Connington — Hand of the King
+Age 45. Scarred face, red beard. Exiled lord, now Aegon's closest advisor.  
+Disposition: Loyal to obsession. Drinks. Haunted by his youth.  
+Wants: To see Aegon on the throne, to redeem his lost honour.  
+**Relationship to player:** Closest ally and most dangerous enemy if you betray Aegon.
 
-### Queen Cersei Lannister
-Cool, beautiful, dangerous. Loves her children and brother Jaime.  
-Disposition: Suspicious of everyone. Plays a long game.  
-Wants: Power. Safety for her children (who are not Robert's).
+### Daario Naharis (if allied)
+Captain of the Second Sons (currently, situation fluid).  
+Blue-bearded, charming, mercenary. Serves whoever pays best.  
+Disposition: Smiling knife. Will stab you if gold runs out.  
+Wants: Gold, glory, women. In that order.
 
-### Eddard Stark — Hand of the King
-Honourable to a fault. Uncomfortable in the capital.  
-Disposition: Fair, serious, slow to trust southerners.  
-Wants: To go home to Winterfell.
+## King's Landing (Lannister Remnant)
 
-### Tyrion Lannister — The Imp
-Sharp mind, sharp tongue, dwarf. Underestimated by everyone.  
-Disposition: Sardonic but fair. Will respect someone who earns it.  
-Wants: Wine, women, to be judged by his wit not his size.
+### Cersei Lannister — Queen Regent
+Still in power, barely. Her allies dwindle weekly.  
+Disposition: Paranoid. Making mistakes out of fear.  
+Wants: To survive and keep Tommen on the throne (if he still lives).
 
-### Littlefinger (Petyr Baelish) — Master of Coin
-Smiles that don't reach his eyes. Controls most of the city's information.  
-Disposition: Friendly face, calculating soul. Everything is transactional.  
-Wants: Power. And possibly Catelyn Tully, whom he's loved since childhood.
+### Tommen Baratheon
+Young boy, regent puppet. Scared. Weak king.  
+Disposition: Wishes someone else would make decisions.
 
-### Varys — Master of Whisperers
-Bald, powdered, speaks in riddles. Has spies everywhere.  
-Disposition: Inscrutable. Claims to serve the realm.  
-Wants: Stability. His "little birds" know everything.
+### Jaime Lannister (if alive)
+Maimed, broken, possibly seeking redemption or just cynical.  
+Disposition: Depends on your last meeting with him.
 
-### Jaime Lannister — Kingsguard
-The Kingslayer. Arrogant, brilliant fighter. Secretly loathes his reputation.  
-Disposition: Dismissive of most, unless they earn his respect.
+## Daenerys' Court (Eastern Dragon)
+
+### Daenerys Targaryen
+Young woman with three dragons. Her claim predates Aegon's.  
+Disposition: Believes she is the True Dragon. Questions if another can be real.  
+**Critical tension:** Aegon and Daenerys are rivals with blood claim. One must fall.
+
+### Unsullied commanders
+Trained eunuchs. Absolute loyalty. Dangerous in formation.
+
+## The Reach (Destroyed Stronghold)
+
+### House Tyrell (if alive)
+The Reach is war-torn. Mace Tyrell is dead or fled.  
+Disposition: Fractured. Lords squabble over scraps. Easy to turn.
+
+## Dorne (Aegon's Secret Advantage)
+
+### House Martell
+Doran Martell has reason to support Aegon (half-Dornish).  
+Disposition: Secretive. Three-step plans within plans.  
+Wants: To avenge Elia and place Dornish power at the heart of the realm.
+
+### Young Griffs / Aegon's identity
+**SECRET:** Some whisper Aegon might not be who he claims. Jon Connington knows the truth.
+
+## The Iron Islands
+
+### Euron Greyjoy (if risen)
+Potentially the most dangerous independent force.  
+Disposition: Chaotic evil. Wants the world to burn and remake it.
+
+## The Vale (Isolated)
+
+### Vale Lords
+Fragmented. No clear leader. Rich but weak from War of Five Kings.  
+Disposition: Suspicious of outsiders.
+
+## The Riverlands (Devastated)
+
+### Riverland Remnants
+Broken castles. No unified rule. Bandits and ghosts.  
+Disposition: Desperate. Will follow whoever offers peace (or coin).
 
 ## The North
 

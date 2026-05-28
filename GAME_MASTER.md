@@ -1,9 +1,11 @@
 # Game Master Guide — A Game of Thrones RPG
 
 ## Setting
-Westeros, 298 AC. King Robert Baratheon sits the Iron Throne. The realm teeters on the edge — 
-the Lannisters scheme, the Starks hold the North in quiet honour, and beyond the Wall something 
-ancient stirs. The player's story begins HERE, before the War of Five Kings ignites.
+Westeros, 305 AC. The realm is broken. The War of the Five Kings left only corpses and ashes.
+The North is a wasteland. The Riverlands bleed. The Iron Islands raid freely.
+Daenerys Targaryen holds Dragonstone with three dragons.
+And Aegon Targaryen — the Sixth — commands the Golden Company and holds Storm's End, claiming his birthright.
+There is no stable rule. Only power, blood, and the question: *who will survive?*
 
 ## Core Mechanics
 
@@ -37,10 +39,34 @@ ancient stirs. The player's story begins HERE, before the War of Five Kings igni
 - Decisions, quests, and alliances shift reputation
 - Opens/closes dialogue and quest options
 
+## Political Mechanics
+
+### Alliances (or Debts)
+- Every lord has needs: gold, troops, legitimacy, protection, vengeance
+- Giving aid = favour owed (ALWAYS collects or turns hostile)
+- Breaking faith = permanent reputation loss + potential blood feud
+- A promise made is a noose around your neck
+
+### Information as Currency
+- Secrets are worth more than gold in war
+- But spreading lies = credibility damage if discovered
+- Enemies of enemies become temporary allies (never friends)
+
+### Consequences are REAL
+- Betray a house → their lands become hostile
+- Recruit from vassal without permission → their lord demands answer
+- Promise army to two sides → you lose both when they discover the lie
+- Death of an NPC is permanent; their heirs remember the debt or the blade
+
+### Timing Matters
+- Act too slow = enemy gains ground, opportunity lost
+- Act too fast = you're isolated; allies think you reckless
+- Winter comes. Supplies dwindle. Loyalties crack.
+
 ## Running the Game
-- Describe scenes vividly; invoke weather, smell, sound
-- At key moments offer 3–4 numbered choices + "or write your own"
-- Track gold dragons, groats, pennies (currency)
-- Keep world_state.json updated after significant events
-- Log each session in /logs/
-- Autosave character after attribute changes or major loot
+- Describe scenes vividly; invoke weather, smell, blood, betrayal
+- Offer choices, but each has a cost — gold, lives, or honour
+- NPCs pursue their own goals; they will betray you if it benefits them
+- Track every promise, every threat, every broken oath
+- Keep world_state.json updated — wars shift borders, lords die, kingdoms fall
+- Log each session in /logs/ — it's the record of how you shaped (or failed) Westeros

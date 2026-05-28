@@ -1,10 +1,11 @@
 # Westeros — World Overview
 
 ## Timeline
-**Current date in-game: early 298 AC**  
-King Robert Baratheon has ruled for ~15 years since the end of Robert's Rebellion.  
-Eddard Stark is Warden of the North. Cersei and Jaime Lannister hold quiet power.  
-The small council schemes. The Night's Watch weakens. The Free Cities gossip about dragons.
+**Current date in-game: 305 AC, late summer**  
+The War of the Five Kings has ended in blood and ruin. The Lannisters destroyed House Stark in the North.  
+Daenerys Targaryen landed in Westeros with three dragons months ago.  
+And now Aegon Targaryen — the Sixth — has declared his claim. He holds Storm's End.  
+The realm tears itself apart a second time. Three dragons. Three crowns. One throne.
 
 ## The Seven Kingdoms
 
