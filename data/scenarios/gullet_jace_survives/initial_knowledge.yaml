@@ -1,7 +1,22 @@
-# Reserved for Implementation Spec 011 (knowledge system) — see
-# westeros_sim.scenarios.schemas.ScenarioKnowledge. This is where the
-# Viserys world-truth/belief gap (docs/architecture.md §14) will be
-# encoded: e.g. jacaerys believing viserys_the_younger is dead despite
-# campaign state (overrides.yaml) saying he's alive and captive. Not yet
-# applied to any campaign table.
-claims: []
+# docs/architecture.md §14: the canonical world-truth/belief gap this
+# scenario is built around. Viserys the Younger's campaign state
+# (overrides.yaml) is alive, at spicetown — that's world truth. This file
+# is what makes "the Blacks believe him dead" a fact *about a character's
+# knowledge*, not just flavour text a narrator could get wrong.
+
+claims:
+  - id: claim_viserys_alive
+    subject_id: viserys_the_younger
+    predicate: alive
+    value: true
+    description: >
+      Viserys the Younger survived the Battle of the Gullet and was taken
+      captive by the Triarchy — he did not drown, though nearly everyone
+      on the Black side believes he did.
+
+beliefs:
+  - character_id: jacaerys_velaryon
+    claim_id: claim_viserys_alive
+    believed_value: false
+    confidence: 0.8
+    source: battle_survivors

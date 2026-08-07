@@ -54,12 +54,39 @@ class ScenarioGoals(pydantic.BaseModel):
     """Shape is fixed once Implementation Spec 010 defines the Goal model."""
 
 
-class ScenarioKnowledge(pydantic.BaseModel):
-    """Reserved for Implementation Spec 011 (knowledge system) — this is
-    where a scenario would encode a world-truth/belief gap like Viserys
-    being alive and captive while the Blacks believe him dead (§14).
-    Parsed and validated now; not yet applied to any campaign table."""
+class ClaimSeed(pydantic.BaseModel):
+    """A world-truth proposition a scenario asserts from the start —
+    e.g. §14's "Viserys is alive [and captive]", regardless of who
+    believes it."""
 
     model_config = pydantic.ConfigDict(extra="forbid")
 
-    claims: tuple[dict, ...] = ()
+    id: str
+    subject_id: str
+    predicate: str
+    value: bool
+    description: str
+
+
+class BeliefSeed(pydantic.BaseModel):
+    """One character's starting opinion about a `ClaimSeed`, which may
+    disagree with its `value` — the whole point of §14."""
+
+    model_config = pydantic.ConfigDict(extra="forbid")
+
+    character_id: str
+    claim_id: str
+    believed_value: bool
+    confidence: float = pydantic.Field(ge=0.0, le=1.0)
+    source: str
+
+
+class ScenarioKnowledge(pydantic.BaseModel):
+    """docs/architecture.md §14-16, Implementation Spec 011. This is
+    where a scenario encodes a world-truth/belief gap like Viserys being
+    alive and captive while the Blacks believe him dead."""
+
+    model_config = pydantic.ConfigDict(extra="forbid")
+
+    claims: tuple[ClaimSeed, ...] = ()
+    beliefs: tuple[BeliefSeed, ...] = ()

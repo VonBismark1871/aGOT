@@ -54,7 +54,9 @@ def lore_path(tmp_path):
     return output
 
 
-def _write_scenario(scenario_dir, *, overrides_yaml: str, titles_yaml: str = "") -> None:
+def _write_scenario(
+    scenario_dir, *, overrides_yaml: str, titles_yaml: str = "", knowledge_yaml: str = ""
+) -> None:
     _write(
         scenario_dir / "scenario.yaml",
         "id: test_scenario\n"
@@ -67,6 +69,8 @@ def _write_scenario(scenario_dir, *, overrides_yaml: str, titles_yaml: str = "")
         scenario_dir / "overrides.yaml",
         f"characters:\n{overrides_yaml}\n" + (f"titles:\n{titles_yaml}\n" if titles_yaml else ""),
     )
+    if knowledge_yaml:
+        _write(scenario_dir / "initial_knowledge.yaml", knowledge_yaml)
 
 
 def test_load_scenario_parses_manifest_and_overrides(tmp_path) -> None:
@@ -215,3 +219,114 @@ def test_unknown_location_in_override_is_rejected(tmp_path, lore_path) -> None:
     with pytest.raises(ScenarioValidationError) as exc_info:
         bootstrap_campaign_from_scenario(scenario_dir, lore_path, engine)
     assert any("unknown" in e and "nowhere" in e for e in exc_info.value.errors)
+
+
+_BASE_OVERRIDES = (
+    "  jacaerys_velaryon: {alive: true, location_id: dragonstone}\n"
+    "  rhaenyra_targaryen: {alive: false}\n"
+    "  aegon_ii_targaryen: {alive: true, location_id: kings_landing}\n"
+)
+
+
+def test_claims_and_beliefs_are_seeded(tmp_path, lore_path) -> None:
+    scenario_dir = tmp_path / "scenario"
+    _write_scenario(
+        scenario_dir,
+        overrides_yaml=_BASE_OVERRIDES,
+        knowledge_yaml=(
+            "claims:\n"
+            "  - id: claim_rhaenyra_alive\n"
+            "    subject_id: rhaenyra_targaryen\n"
+            "    predicate: alive\n"
+            "    value: false\n"
+            "    description: Rhaenyra died at the Gullet.\n"
+            "beliefs:\n"
+            "  - character_id: jacaerys_velaryon\n"
+            "    claim_id: claim_rhaenyra_alive\n"
+            "    believed_value: false\n"
+            "    confidence: 1.0\n"
+            "    source: witnessed\n"
+        ),
+    )
+    campaign_path = tmp_path / "campaign.sqlite"
+    engine = create_campaign_engine(campaign_path)
+    bootstrap_campaign_from_scenario(scenario_dir, lore_path, engine)
+
+    from westeros_sim.persistence.models.knowledge import BeliefRow, ClaimRow
+
+    with Session(engine) as session:
+        claim = session.get(ClaimRow, "claim_rhaenyra_alive")
+        assert claim is not None
+        assert claim.value is False
+
+        belief = session.get(BeliefRow, ("jacaerys_velaryon", "claim_rhaenyra_alive"))
+        assert belief is not None
+        assert belief.confidence == 1.0
+
+
+def test_claim_with_unknown_subject_is_rejected(tmp_path, lore_path) -> None:
+    scenario_dir = tmp_path / "scenario"
+    _write_scenario(
+        scenario_dir,
+        overrides_yaml=_BASE_OVERRIDES,
+        knowledge_yaml=(
+            "claims:\n"
+            "  - id: claim_bad\n"
+            "    subject_id: nobody_defined\n"
+            "    predicate: alive\n"
+            "    value: true\n"
+            "    description: bad\n"
+        ),
+    )
+    campaign_path = tmp_path / "campaign.sqlite"
+    engine = create_campaign_engine(campaign_path)
+    with pytest.raises(ScenarioValidationError) as exc_info:
+        bootstrap_campaign_from_scenario(scenario_dir, lore_path, engine)
+    assert any("unknown subject_id" in e for e in exc_info.value.errors)
+
+
+def test_belief_referencing_unknown_claim_is_rejected(tmp_path, lore_path) -> None:
+    scenario_dir = tmp_path / "scenario"
+    _write_scenario(
+        scenario_dir,
+        overrides_yaml=_BASE_OVERRIDES,
+        knowledge_yaml=(
+            "beliefs:\n"
+            "  - character_id: jacaerys_velaryon\n"
+            "    claim_id: claim_does_not_exist\n"
+            "    believed_value: true\n"
+            "    confidence: 0.5\n"
+            "    source: rumor\n"
+        ),
+    )
+    campaign_path = tmp_path / "campaign.sqlite"
+    engine = create_campaign_engine(campaign_path)
+    with pytest.raises(ScenarioValidationError) as exc_info:
+        bootstrap_campaign_from_scenario(scenario_dir, lore_path, engine)
+    assert any("unknown claim_id" in e for e in exc_info.value.errors)
+
+
+def test_duplicate_claim_id_is_rejected(tmp_path, lore_path) -> None:
+    scenario_dir = tmp_path / "scenario"
+    _write_scenario(
+        scenario_dir,
+        overrides_yaml=_BASE_OVERRIDES,
+        knowledge_yaml=(
+            "claims:\n"
+            "  - id: claim_dup\n"
+            "    subject_id: jacaerys_velaryon\n"
+            "    predicate: alive\n"
+            "    value: true\n"
+            "    description: one\n"
+            "  - id: claim_dup\n"
+            "    subject_id: rhaenyra_targaryen\n"
+            "    predicate: alive\n"
+            "    value: false\n"
+            "    description: two\n"
+        ),
+    )
+    campaign_path = tmp_path / "campaign.sqlite"
+    engine = create_campaign_engine(campaign_path)
+    with pytest.raises(ScenarioValidationError) as exc_info:
+        bootstrap_campaign_from_scenario(scenario_dir, lore_path, engine)
+    assert any("duplicate claim id" in e for e in exc_info.value.errors)

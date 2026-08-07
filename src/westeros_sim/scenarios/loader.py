@@ -28,10 +28,11 @@ from westeros_sim.lore.loader import open_lore_engine
 from westeros_sim.persistence.engine import bootstrap_campaign
 from westeros_sim.persistence.invariants import check_invariants
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
+from westeros_sim.persistence.models.knowledge import BeliefRow, ClaimRow
 from westeros_sim.persistence.models.locations import LocationRow
 from westeros_sim.persistence.models.routes import RouteRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
-from westeros_sim.scenarios.schemas import ScenarioManifest, ScenarioOverrides
+from westeros_sim.scenarios.schemas import ScenarioKnowledge, ScenarioManifest, ScenarioOverrides
 
 
 class ScenarioValidationError(Exception):
@@ -46,14 +47,21 @@ class ScenarioValidationError(Exception):
 class Scenario:
     manifest: ScenarioManifest
     overrides: ScenarioOverrides
+    knowledge: ScenarioKnowledge
 
 
 def load_scenario(scenario_dir: Path) -> Scenario:
     manifest = ScenarioManifest.model_validate(_read_yaml(scenario_dir / "scenario.yaml"))
+
     overrides_path = scenario_dir / "overrides.yaml"
     overrides_raw = _read_yaml(overrides_path) if overrides_path.exists() else {}
     overrides = ScenarioOverrides.model_validate(overrides_raw)
-    return Scenario(manifest=manifest, overrides=overrides)
+
+    knowledge_path = scenario_dir / "initial_knowledge.yaml"
+    knowledge_raw = _read_yaml(knowledge_path) if knowledge_path.exists() else {}
+    knowledge = ScenarioKnowledge.model_validate(knowledge_raw)
+
+    return Scenario(manifest=manifest, overrides=overrides, knowledge=knowledge)
 
 
 def bootstrap_campaign_from_scenario(
@@ -140,6 +148,30 @@ def bootstrap_campaign_from_scenario(
             session.add(TitleHolderRow(title_id=title_id, holder_character_id=holder_id))
 
         session.flush()
+
+        for claim in scenario.knowledge.claims:
+            session.add(
+                ClaimRow(
+                    id=claim.id,
+                    subject_id=claim.subject_id,
+                    predicate=claim.predicate,
+                    value=claim.value,
+                    description=claim.description,
+                )
+            )
+        session.flush()  # claims must exist before beliefs' FK on claim_id
+        for belief in scenario.knowledge.beliefs:
+            session.add(
+                BeliefRow(
+                    character_id=belief.character_id,
+                    claim_id=belief.claim_id,
+                    believed_value=belief.believed_value,
+                    confidence=belief.confidence,
+                    source=belief.source,
+                )
+            )
+
+        session.flush()
         violations = check_invariants(session)
         if violations:
             session.rollback()
@@ -193,6 +225,29 @@ def _validate_scenario(
         if holder_id is not None and holder_id not in lore_characters:
             errors.append(
                 f"overrides.yaml: title {title_id!r} has unknown holder {holder_id!r}"
+            )
+
+    claim_ids: set[str] = set()
+    for claim in scenario.knowledge.claims:
+        if claim.id in claim_ids:
+            errors.append(f"initial_knowledge.yaml: duplicate claim id {claim.id!r}")
+        claim_ids.add(claim.id)
+        if claim.subject_id not in lore_characters:
+            errors.append(
+                f"initial_knowledge.yaml: claim {claim.id!r} has unknown "
+                f"subject_id {claim.subject_id!r}"
+            )
+
+    for belief in scenario.knowledge.beliefs:
+        if belief.character_id not in lore_characters:
+            errors.append(
+                "initial_knowledge.yaml: belief has unknown "
+                f"character_id {belief.character_id!r}"
+            )
+        if belief.claim_id not in claim_ids:
+            errors.append(
+                f"initial_knowledge.yaml: belief references unknown claim_id "
+                f"{belief.claim_id!r}"
             )
 
     return errors

@@ -8,8 +8,10 @@ are the travel graph (§25-§26); `activities` are long-running actions
 with Spec 006; `title_holders` tracks current title ownership seeded by a
 scenario (§28-29, Spec 005); `relationships`/`relationship_changes` are
 directed, multidimensional, and explained (§11, Spec 009); `goals` is
-NPC goal state (§12, Spec 010); `events` is the append-only ledger (§6,
-§20); `command_log` is every committed command (§6, §42).
+NPC goal state (§12, Spec 010); `claims`/`character_beliefs` split world
+truth from what a character thinks is true (§14-16, Spec 011); `events`
+is the append-only ledger (§6, §20); `command_log` is every committed
+command (§6, §42).
 """
 
 from westeros_sim.persistence.models.activities import ActivityRow
@@ -19,6 +21,7 @@ from westeros_sim.persistence.models.characters import CharacterRow, CharacterSt
 from westeros_sim.persistence.models.command_log import CommandLogRow
 from westeros_sim.persistence.models.events import EventRow
 from westeros_sim.persistence.models.goals import GoalRow
+from westeros_sim.persistence.models.knowledge import BeliefRow, ClaimRow
 from westeros_sim.persistence.models.locations import LocationRow
 from westeros_sim.persistence.models.relationships import RelationshipChangeRow, RelationshipRow
 from westeros_sim.persistence.models.routes import RouteRow
@@ -28,9 +31,11 @@ from westeros_sim.persistence.models.titles import TitleHolderRow
 __all__ = [
     "ActivityRow",
     "Base",
+    "BeliefRow",
     "CampaignRow",
     "CharacterRow",
     "CharacterStateRow",
+    "ClaimRow",
     "CommandLogRow",
     "EventRow",
     "GoalRow",

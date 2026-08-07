@@ -4,13 +4,13 @@ None of these open a `WorldTransaction` or write anything — that's the
 structural guarantee that a query tool cannot mutate state (CLAUDE.md
 rule 2). They return plain JSON-safe dicts, not ORM rows.
 
-**Known limitation (until Implementation Spec 011):** "known" in
-`query_known_character`/`query_known_location` is aspirational right now
-— these return full campaign state, not state filtered by what the
-querying character actually knows (§14, §39). Spec 011 is what makes
-"known" mean something; until then, treat every query tool here as
-`query_world_truth` in disguise and do not build player-facing secrecy
-on top of it.
+**Known limitation:** knowledge filtering (§14, §39, Implementation
+Spec 011) only covers what `claims`/`character_beliefs` actually model —
+right now that's whichever `(subject, predicate)` pairs a scenario seeds
+a `ClaimRow` for (see `_apply_known_alive`). Everything else
+`query_known_character`/`query_known_location` returns is still full
+campaign state, not knowledge-filtered. Don't build player-facing secrecy
+on a field this module doesn't explicitly filter.
 """
 
 from __future__ import annotations
@@ -20,6 +20,10 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from westeros_sim.application.services.knowledge import (
+    get_belief,
+    get_claim_by_subject_predicate,
+)
 from westeros_sim.mcp.context import GameSession
 from westeros_sim.persistence.models.activities import ActivityRow
 from westeros_sim.persistence.models.campaign import CampaignRow
@@ -89,10 +93,26 @@ def query_known_character(game: GameSession, character_id: str) -> dict[str, Any
             "id": character.id,
             "name": character.name,
             "sex": character.sex,
-            "alive": state.alive if state else None,
+            "alive": _known_alive(session, game.player_character_id, character_id, state),
             "location_id": state.location_id if state else None,
             "health": state.health if state else None,
         }
+
+
+def _known_alive(
+    session: Session, believer_id: str, subject_id: str, state: CharacterStateRow | None
+) -> bool | None:
+    """`state.alive` filtered through `believer_id`'s belief, if the
+    world bothered to model one (§14, Spec 011). No claim exists for most
+    characters yet, so this falls back to the true value — see the
+    module-level "Known limitation" note."""
+    claim = get_claim_by_subject_predicate(session, subject_id, "alive")
+    if claim is None:
+        return state.alive if state else None
+    belief = get_belief(session, believer_id, claim.id)
+    if belief is None:
+        return None  # believer_id has no information about this claim at all
+    return belief.believed_value
 
 
 def query_known_location(game: GameSession, location_id: str) -> dict[str, Any]:

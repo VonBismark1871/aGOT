@@ -3732,6 +3732,25 @@ This repository currently implements, in order:
   it yet — Spec 014's strategic tick is what actually creates/advances
   goals and calls the evaluator on a schedule.
 
-No gameplay logic yet beyond movement — Specs 011+ build knowledge,
-memory, diplomacy, autonomous simulation, economy, and military on top of
-this foundation, in the order listed in §95.
+- **Implementation Spec 011 — Knowledge System** (§95): `ClaimRow` is
+  world truth (an addressable, boolean proposition — §15's `claim_882`
+  example made real); `BeliefRow` is one character's opinion about a
+  claim, which can disagree with it, or be absent entirely (a third state
+  — "no information" — distinct from believing true or false; §14's
+  Larys). `application.services.knowledge` reads/writes both; CLAUDE.md
+  rule 8 stays true structurally, not just by convention — `mcp.queries`
+  never calls `get_claim`, only `get_belief`. `initial_knowledge.yaml`
+  (reserved since Spec 005) is now real: the `gullet_jace_survives`
+  scenario seeds `claim_viserys_alive` (world truth: alive) and
+  Jacaerys's belief (believed dead, confidence 0.8, source
+  `battle_survivors`) — §14's own example, verified end to end
+  (`tests/integration/test_knowledge.py`): `query_known_character` for
+  Viserys returns `alive: false` as Jacaerys, while the database and
+  `get_claim` still say `true`. Only the `(subject, predicate)` pairs a
+  scenario actually seeds a claim for are filtered this way — everything
+  else `query_known_*` returns is still unfiltered campaign state, noted
+  in `mcp.queries`' module docstring.
+
+No gameplay logic yet beyond movement — Specs 012+ build memory,
+diplomacy, autonomous simulation, economy, and military on top of this
+foundation, in the order listed in §95.

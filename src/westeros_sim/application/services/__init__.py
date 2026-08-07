@@ -5,9 +5,16 @@ AI-facing tools and domain functions).
 `relationships.apply_relationship_change` is the concrete example CLAUDE.md
 rule 3 has in mind: there is no `change_relationship` MCP tool, and there
 never will be — only this function, called from inside a handler, tied to
-the `Event` that justifies the change.
+the `Event` that justifies the change. `knowledge` is CLAUDE.md rule 8's:
+there is no `query_world_truth` MCP tool either.
 """
 
+from westeros_sim.application.services.knowledge import (
+    get_belief,
+    get_claim,
+    get_claim_by_subject_predicate,
+    record_belief,
+)
 from westeros_sim.application.services.relationships import (
     apply_relationship_change,
     get_relationship,
@@ -16,6 +23,10 @@ from westeros_sim.application.services.relationships import (
 
 __all__ = [
     "apply_relationship_change",
+    "get_belief",
+    "get_claim",
+    "get_claim_by_subject_predicate",
     "get_relationship",
     "get_relationship_history",
+    "record_belief",
 ]

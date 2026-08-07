@@ -44,6 +44,9 @@ sequence):
   candidate-action evaluator (`domain.goals.evaluate_candidate_actions`),
   reproducing the blueprint's own worked example; not yet run on a
   schedule (that's Spec 014).
+- **Spec 011 — Knowledge System**: claims (world truth) vs. beliefs (what
+  a character thinks), with the Viserys alive/dead flagship case wired
+  end to end through `query_known_character` and the MCP tool.
 
 ## Playing
 
