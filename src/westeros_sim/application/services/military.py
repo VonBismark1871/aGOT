@@ -37,6 +37,7 @@ from westeros_sim.persistence.models.dragons import DragonRow, DragonStateRow
 from westeros_sim.persistence.models.locations import LocationRow
 from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.models.routes import RouteRow
+from westeros_sim.persistence.models.siege import SiegeRow
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
 from westeros_sim.simulation.scheduler import schedule_event
 
@@ -120,6 +121,11 @@ def raise_army(
 def start_army_movement(
     tx: SqlAlchemyWorldTransaction, *, army_id: str, destination_id: str
 ) -> Event:
+    """Marching away from an active siege lifts it (§34-§36, Spec 022):
+    there's no separate `lift_siege` command — you break a siege the same
+    way real armies do, by leaving. The `SiegeRow` is marked `"lifted"`
+    rather than deleted, same historical-record convention every other
+    resolvable row here follows."""
     session = tx.session
     army = session.get(ArmyRow, army_id)
     if army is None:
@@ -130,6 +136,12 @@ def start_army_movement(
         raise PreconditionError(f"army {army_id!r} is already at {destination_id!r}")
     if session.get(LocationRow, destination_id) is None:
         raise PreconditionError(f"unknown destination {destination_id!r}")
+
+    active_siege = session.execute(
+        select(SiegeRow).where(SiegeRow.army_id == army_id, SiegeRow.status == "active")
+    ).scalars().first()
+    if active_siege is not None:
+        active_siege.status = "lifted"
 
     graph = _load_route_graph(session)
     plan = graph.shortest_path(

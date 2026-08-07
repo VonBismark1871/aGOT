@@ -4104,4 +4104,63 @@ wider rumor spread) continue in the same direction.
   produces a `meeting` event and — confirmed directly against the
   database — zero relationship rows, zero side effects of any kind.
 
-Spec 022 (sieges) is next.
+- **Implementation Spec 022 — Sieges** (§34-§36, explicitly deferred at
+  Spec 016): the one piece of new *persistent* state this spec needs is
+  `LocationRow.controlling_house_id` — deliberately campaign state, not
+  lore, since which house militarily holds a location can change (a
+  captured castle) the way a `LoreLocationRow`'s name never does. It's
+  seeded at bootstrap from each house's `seat_location_id` (`scenarios.
+  loader`), so only a location that's some house's seat starts out
+  contestable — everywhere else has no controller and can't be besieged
+  yet, an explicit, documented scope cut rather than a silent gap.
+
+  This is also the spec that decouples military control from legal
+  title: capturing a location through `simulation.siege.run_siege_tick`
+  only ever writes `controlling_house_id`, never `title_holders` — a
+  besieging army takes the castle, not the claim; a title still only
+  moves through `application.services.titles.transfer_title`, same as
+  Spec 017 left it. Realistic and useful: a player (or NPC) can hold a
+  captured seat militarily long before (or instead of) anyone
+  legitimizing that as a title, exactly the kind of "de facto vs. de
+  jure" tension a Dance of the Dragons-flavored game should be able to
+  represent.
+
+  `domain.military.siege.advance_siege` is deliberately RNG-free — how
+  much a siege progresses in one tick, given the besieger's `effective_
+  power` (the exact same formula `engage_battle` uses) against a flat
+  per-`type` fortification figure (`castle` > `town` > everything else's
+  default), is a formula, not a coin flip; §8 only requires
+  `SimulationRNG` for genuinely consequential randomness, and nothing
+  about "how fast are these walls worn down" is that. The besieging
+  army still pays a real cost while it waits: the same `consume_
+  supplies`/`starvation_morale_penalty` formulas a march already uses
+  drain it every tick, so a siege an NPC or player can't logistically
+  sustain breaks on its own (`SIEGE_BREAK_MORALE_THRESHOLD`) without
+  needing an enemy sortie to force the issue — attrition, not just
+  assault, decides sieges.
+
+  `start_siege` deliberately doesn't reinvent "clear the field first":
+  it *rejects* a location with an enemy army physically present, telling
+  the caller to `engage_battle` there instead — a siege is what's left
+  once there's nothing to fight but walls, not a substitute for a field
+  battle. There's also no separate `lift_siege` command: `application.
+  services.military.start_army_movement` marks any of the mover's own
+  active sieges `"lifted"` before it starts the march, so the existing
+  `move_army` a player already knows *is* how a siege ends voluntarily —
+  one fewer concept to learn, and it matches how a real siege actually
+  ends when its besieger walks away.
+
+  Verified end to end against the real `gullet_jace_survives` scenario,
+  deliberately choosing politically consistent targets rather than an
+  arbitrary test fixture: House Velaryon (the player's own house)
+  raising an army at Oldtown — House Hightower's seat, and the
+  Hightowers are Green-aligned, the Blacks' real opposition in this
+  scenario — then besieging it. 90 days of `advance_time` later, the
+  siege had progressed to `1.0` and resolved `"succeeded"`, and Oldtown's
+  `controlling_house_id` had flipped from `house_hightower` to
+  `house_velaryon` — confirmed directly against the database, with the
+  rest of the world (an autonomous plot ticking, a character's own
+  journey arriving) still running in parallel in the same `advance_time`
+  call, undisturbed by the new tick type.
+
+Spec 023 (battle captures and prisoner exchange) is next.

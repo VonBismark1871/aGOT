@@ -130,6 +130,26 @@ sequence):
   narrate a conversation onto; any actual outcome (a persuaded ally, new
   information) still requires `make_diplomatic_offer`, `start_spy_
   mission`, or whatever tool owns that consequence.
+- **Spec 022 — Sieges**: a location's military controller
+  (`controlling_house_id`, seeded from each house's seat, deliberately
+  campaign state rather than lore) can now change hands. `start_siege`
+  targets a hostile-held location once the field is clear of enemy
+  armies (`engage_battle` first if not); each 7-day tick wears down a
+  flat per-location-type fortification figure with the besieger's own
+  `effective_power` — the same formula `engage_battle` uses — while the
+  besieging army pays for it in supplies and morale, the same way a
+  march does, so an unsustainable siege breaks on its own from
+  attrition. Capturing a location is deliberately decoupled from the
+  Titles system: it only ever changes who militarily holds the location,
+  never `title_holders` — a de facto/de jure split a Dance of the
+  Dragons game should have. There's no separate "lift siege" command:
+  marching the besieging army away with the existing `move_army` ends it
+  voluntarily. Verified end to end against the real scenario: House
+  Velaryon besieging House Hightower's seat at Oldtown (a politically
+  consistent Blacks-vs-Greens target, not an arbitrary fixture) captures
+  it after 90 days of `advance_time`, alongside the rest of the world
+  — an autonomous plot, a character's journey — still running
+  undisturbed in the same call.
 
 ## Playing
 

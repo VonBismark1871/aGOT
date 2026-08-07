@@ -3,9 +3,9 @@
 See docs/architecture.md §41-§44. `travel`/`advance_time` (Spec 006),
 `make_diplomatic_offer` (Spec 013, expanded Spec 017), `raise_army`/
 `move_army`/`engage_battle` (Spec 016), `start_assassination_plot`
-(Spec 018), `start_spy_mission` (Spec 019), and `speak_to` (Spec 021)
-are implemented; more concrete commands are added per-context by later
-specs.
+(Spec 018), `start_spy_mission` (Spec 019), `speak_to` (Spec 021), and
+`start_siege` (Spec 022) are implemented; more concrete commands are
+added per-context by later specs.
 """
 
 from westeros_sim.application.commands.advance_time import AdvanceTimeHandler
@@ -24,6 +24,7 @@ from westeros_sim.application.commands.military import (
     MoveArmyHandler,
     RaiseArmyHandler,
 )
+from westeros_sim.application.commands.siege import StartSiegeHandler
 from westeros_sim.application.commands.travel import TravelHandler
 
 __all__ = [
@@ -37,6 +38,7 @@ __all__ = [
     "RaiseArmyHandler",
     "SpeakToHandler",
     "StartAssassinationPlotHandler",
+    "StartSiegeHandler",
     "StartSpyMissionHandler",
     "TravelHandler",
     "execute_command",

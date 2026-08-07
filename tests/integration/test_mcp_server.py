@@ -400,3 +400,47 @@ def test_speak_to_rejects_someone_not_at_the_same_location(game: GameSession) ->
     server = build_server(game)
     with pytest.raises(ToolError):
         asyncio.run(server.call_tool("speak_to", {"listener_id": "aemond_targaryen"}))
+
+
+def test_start_siege_and_query_known_siege_through_mcp_tools(game: GameSession) -> None:
+    # Oldtown starts controlled by House Hightower (its seat) with no
+    # army present — a clean hostile-and-undefended target to besiege,
+    # regardless of the real scenario's geopolitics.
+    _call(
+        game,
+        "raise_army",
+        army_id="test_siege_army",
+        owner_house_id="house_velaryon",
+        location_id="oldtown",
+        levies=1000,
+        men_at_arms=200,
+    )
+
+    result = _call(game, "start_siege", siege_id="test_siege_1", army_id="test_siege_army")
+    assert result["status"] == "success"
+
+    siege = _call(game, "query_known_siege", siege_id="test_siege_1")
+    assert siege["status"] == "active"
+    assert siege["location_id"] == "oldtown"
+    assert siege["besieger_house_id"] == "house_velaryon"
+
+
+def test_advance_time_eventually_resolves_a_siege_through_mcp_tools(game: GameSession) -> None:
+    _call(
+        game,
+        "raise_army",
+        army_id="test_siege_army",
+        owner_house_id="house_velaryon",
+        location_id="oldtown",
+        levies=3000,
+        men_at_arms=500,
+        knights=100,
+    )
+    _call(game, "start_siege", siege_id="test_siege_1", army_id="test_siege_army")
+    _call(game, "advance_time", days=90)
+
+    siege = _call(game, "query_known_siege", siege_id="test_siege_1")
+    assert siege["status"] in ("succeeded", "broken")
+    if siege["status"] == "succeeded":
+        location = _call(game, "query_known_location", location_id="oldtown")
+        assert location["controlling_house_id"] == "house_velaryon"

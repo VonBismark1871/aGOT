@@ -21,8 +21,9 @@ mutable-state split as `characters`/`character_state`, applied to dragons
 structurally-separate counterpart for hidden truths (§19, Spec 019);
 `rumors` are claim-shaped propositions that spread with confidence/
 distortion (§16, Spec 019); `spy_missions` tracks espionage (§38, Spec
-019); `events` is the append-only ledger (§6, §20); `command_log` is
-every committed command (§6, §42).
+019); `sieges` tracks a besieging army wearing down a hostile-held
+location (§34-§36, Spec 022); `events` is the append-only ledger (§6,
+§20); `command_log` is every committed command (§6, §42).
 """
 
 from westeros_sim.persistence.models.activities import ActivityRow
@@ -46,6 +47,7 @@ from westeros_sim.persistence.models.routes import RouteRow
 from westeros_sim.persistence.models.rumors import RumorRow
 from westeros_sim.persistence.models.scheduled_events import ScheduledEventRow
 from westeros_sim.persistence.models.secrets import SecretKnowledgeRow, SecretRow
+from westeros_sim.persistence.models.siege import SiegeRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
 
 __all__ = [
@@ -75,6 +77,7 @@ __all__ = [
     "ScheduledEventRow",
     "SecretKnowledgeRow",
     "SecretRow",
+    "SiegeRow",
     "SpyMissionRow",
     "TitleHolderRow",
 ]

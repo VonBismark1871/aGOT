@@ -34,6 +34,7 @@ from westeros_sim.persistence.models.locations import LocationRow
 from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.models.rumors import RumorRow
 from westeros_sim.persistence.models.secrets import SecretKnowledgeRow, SecretRow
+from westeros_sim.persistence.models.siege import SiegeRow
 from westeros_sim.persistence.repositories.characters import get_character, get_character_state
 from westeros_sim.persistence.repositories.locations import get_location
 
@@ -246,6 +247,26 @@ def query_known_rumors_at(game: GameSession, location_id: str) -> list[dict[str,
         return _rumors_at(session, location_id)
 
 
+def query_known_siege(game: GameSession, siege_id: str) -> dict[str, Any]:
+    """A siege's own progress/status — a siege isn't a secret the way a
+    plot is (§37's secrecy is deliberately not reused here: an army
+    camped outside your walls is visible to everyone, not hidden the way
+    a conspiracy is), so there's no participant/target access check the
+    way `query_known_plot` has."""
+    with Session(game.engine) as session:
+        siege = session.get(SiegeRow, siege_id)
+        if siege is None:
+            raise ValueError(f"unknown siege: {siege_id!r}")
+        return {
+            "id": siege.id,
+            "army_id": siege.army_id,
+            "location_id": siege.location_id,
+            "besieger_house_id": siege.besieger_house_id,
+            "progress": siege.progress,
+            "status": siege.status,
+        }
+
+
 def _require_character_state(session: Session, character_id: str) -> CharacterStateRow:
     state = get_character_state(session, character_id)
     if state is None:
@@ -259,6 +280,7 @@ def _location_dict(location: LocationRow) -> dict[str, Any]:
         "name": location.name,
         "type": location.type,
         "region": location.region,
+        "controlling_house_id": location.controlling_house_id,
     }
 
 

@@ -15,12 +15,14 @@ end.
 
 Also processes `"strategic_tick"` events (Implementation Spec 014),
 `"monthly_upkeep"` events (Spec 015), `"army_arrival"` events (Spec
-016), `"plot_tick"` events (Spec 018), and `"mission_tick"` events (Spec
-019), rescheduling the self-sustaining ticks so the world keeps evolving
-whether or not the player is watching (§86). An army's arrival, a plot's
-exposure or resolution, and a spy mission's exposure or success all
-count as `until_interruption` stops, same as a character's travel
-arrival — each is exactly as much "something the player asked to see."
+016), `"plot_tick"` events (Spec 018), `"mission_tick"` events (Spec
+019), and `"siege_tick"` events (Spec 022), rescheduling the
+self-sustaining ticks so the world keeps evolving whether or not the
+player is watching (§86). An army's arrival, a plot's exposure or
+resolution, a spy mission's exposure or success, and a siege breaking or
+capturing its target all count as `until_interruption` stops, same as a
+character's travel arrival — each is exactly as much "something the
+player asked to see."
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ from westeros_sim.application.commands.base import Command, CommandHandler, Comm
 from westeros_sim.application.services.espionage import get_mission
 from westeros_sim.application.services.intrigue import get_plot
 from westeros_sim.application.services.military import complete_army_arrival
+from westeros_sim.application.services.siege import get_siege
 from westeros_sim.domain.errors import PreconditionError
 from westeros_sim.domain.events import Event
 from westeros_sim.domain.time import GameDate
@@ -45,6 +48,7 @@ from westeros_sim.simulation.espionage import run_mission_tick, schedule_next_mi
 from westeros_sim.simulation.intrigue import run_plot_tick, schedule_next_plot_tick
 from westeros_sim.simulation.rng import SimulationRNG
 from westeros_sim.simulation.scheduler import pop_due_events
+from westeros_sim.simulation.siege import run_siege_tick, schedule_next_siege_tick
 from westeros_sim.simulation.ticks import run_strategic_tick, schedule_next_strategic_tick
 from westeros_sim.simulation.upkeep import run_monthly_upkeep, schedule_next_monthly_upkeep
 
@@ -166,6 +170,18 @@ class AdvanceTimeHandler(CommandHandler[Command]):
                         schedule_next_mission_tick(
                             session, after=current_date, mission_id=mission_id
                         )
+                elif scheduled.type == "siege_tick":
+                    siege_id = scheduled.payload["siege_id"]
+                    siege_events = run_siege_tick(tx, siege_id, occurred_on=current_date)
+                    created_events.extend(siege_events)
+                    if siege_events:
+                        note = f"Something shifts around the siege of {siege_id}."
+                        observations.append(note)
+                        if until_interruption:
+                            interruptions.append(note)
+                    siege = get_siege(tx, siege_id)
+                    if siege is not None and siege.status == "active":
+                        schedule_next_siege_tick(session, after=current_date, siege_id=siege_id)
                 else:  # pragma: no cover - no other scheduled event types exist yet
                     raise PreconditionError(f"unknown scheduled event type {scheduled.type!r}")
 

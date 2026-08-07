@@ -9,6 +9,12 @@ Every lore character and location is copied into the campaign as-is
 recording that Rhaenyra died and Jacaerys didn't (docs/architecture.md's
 "Альтернативные факты сценария"). Once bootstrap finishes, the scenario
 has no further authority — only the simulation does (§4).
+
+Each `LocationRow.controlling_house_id` (Implementation Spec 022) is
+seeded from whichever house lists it as a `seat_location_id` — a
+location that's nobody's seat starts with no controller and can't be
+besieged until some other system gives it one (out of scope for this
+spec: only seats are contestable at the start of a campaign).
 """
 
 from __future__ import annotations
@@ -131,6 +137,11 @@ def bootstrap_campaign_from_scenario(
         start_date=scenario.manifest.base_date,
     )
 
+    seat_controllers = {
+        house.seat_location_id: house_id
+        for house_id, house in lore_houses.items()
+        if house.seat_location_id is not None
+    }
     with Session(campaign_engine) as session:
         for location in lore_locations.values():
             session.add(
@@ -141,6 +152,7 @@ def bootstrap_campaign_from_scenario(
                     region=location.region,
                     pos_x=location.pos_x,
                     pos_y=location.pos_y,
+                    controlling_house_id=seat_controllers.get(location.id),
                 )
             )
         for character in lore_characters.values():

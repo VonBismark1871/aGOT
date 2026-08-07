@@ -22,7 +22,9 @@ successful assassination plot (`simulation.intrigue.run_plot_tick`).
 `secrets.record_secret_knowledge` and `rumors.create_rumor` (Spec 019)
 are the only way `secret_knowledge`/`rumors` rows are written — reached
 only from a succeeded espionage mission (`simulation.espionage.
-run_mission_tick`).
+run_mission_tick`). `siege.start_siege` (Spec 022) is the only way a
+`SiegeRow` is created; `locations.controlling_house_id` only ever
+changes from a succeeded siege tick (`simulation.siege.run_siege_tick`).
 """
 
 from westeros_sim.application.services.characters import kill_character
@@ -72,6 +74,11 @@ from westeros_sim.application.services.secrets import (
     get_secret_knowledge,
     record_secret_knowledge,
 )
+from westeros_sim.application.services.siege import (
+    get_active_siege_for_army,
+    get_siege,
+    start_siege,
+)
 from westeros_sim.application.services.titles import get_title_holder, transfer_title
 
 __all__ = [
@@ -84,6 +91,7 @@ __all__ = [
     "deposit",
     "form_memory",
     "get_active_marriage",
+    "get_active_siege_for_army",
     "get_army",
     "get_belief",
     "get_claim",
@@ -93,6 +101,7 @@ __all__ = [
     "get_relationship_history",
     "get_secret",
     "get_secret_knowledge",
+    "get_siege",
     "get_title_holder",
     "get_treasury",
     "kill_character",
@@ -109,6 +118,7 @@ __all__ = [
     "send_hostage",
     "spend",
     "start_army_movement",
+    "start_siege",
     "start_spy_mission",
     "start_travel",
     "transfer",

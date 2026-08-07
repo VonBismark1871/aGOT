@@ -26,6 +26,7 @@ from westeros_sim.application.commands.military import (
     MoveArmyHandler,
     RaiseArmyHandler,
 )
+from westeros_sim.application.commands.siege import StartSiegeHandler
 from westeros_sim.application.commands.travel import TravelHandler
 from westeros_sim.mcp.context import GameSession
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
@@ -248,6 +249,20 @@ def start_spy_mission(
     with Session(game.engine) as session:
         tx = SqlAlchemyWorldTransaction(session)
         result = execute_command(command, StartSpyMissionHandler(), tx)
+    return result.model_dump(mode="json")
+
+
+def start_siege(game: GameSession, siege_id: str, army_id: str) -> dict[str, Any]:
+    command = Command(
+        command_id=f"cmd_{uuid.uuid4().hex}",
+        type="start_siege",
+        actor_id=game.player_character_id,
+        idempotency_key=f"idem_{uuid.uuid4().hex}",
+        payload={"siege_id": siege_id, "army_id": army_id},
+    )
+    with Session(game.engine) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(command, StartSiegeHandler(), tx)
     return result.model_dump(mode="json")
 
 

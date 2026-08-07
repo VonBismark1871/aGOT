@@ -30,6 +30,7 @@ from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.models.relationships import RelationshipRow
 from westeros_sim.persistence.models.rumors import RumorRow
 from westeros_sim.persistence.models.secrets import SecretKnowledgeRow
+from westeros_sim.persistence.models.siege import SiegeRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
 
 
@@ -55,6 +56,7 @@ def check_invariants(session: Session) -> list[str]:
     violations.extend(_check_spy_mission_values_in_range(session))
     violations.extend(_check_secret_knowledge_confidence_in_range(session))
     violations.extend(_check_rumor_values_in_range(session))
+    violations.extend(_check_siege_values_in_range(session))
     return violations
 
 
@@ -259,6 +261,23 @@ def _check_rumor_values_in_range(session: Session) -> list[str]:
             value = getattr(rumor, field_name)
             if not 0.0 <= value <= 1.0:
                 violations.append(f"rumor {rumor.id} {field_name}={value} is outside [0.0, 1.0]")
+    return violations
+
+
+def _check_siege_values_in_range(session: Session) -> list[str]:
+    violations = []
+    active_locations: dict[str, str] = {}
+    for siege in session.execute(select(SiegeRow)).scalars():
+        if not 0.0 <= siege.progress <= 1.0:
+            violations.append(f"siege {siege.id} progress={siege.progress} is outside [0.0, 1.0]")
+        if siege.status not in ("active", "succeeded", "broken", "lifted"):
+            violations.append(f"siege {siege.id} has unknown status {siege.status!r}")
+        if siege.status != "active":
+            continue
+        previous_siege_id = active_locations.get(siege.location_id)
+        if previous_siege_id is not None and previous_siege_id != siege.id:
+            violations.append(f"location {siege.location_id} has more than one active siege")
+        active_locations[siege.location_id] = siege.id
     return violations
 
 

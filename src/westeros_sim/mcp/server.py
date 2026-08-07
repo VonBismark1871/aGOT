@@ -12,13 +12,14 @@ This toolset is intentionally small (§39: "не давать Claude 100
 (Spec 013), `raise_army`/`move_army`/`engage_battle`/`query_known_army`
 (Spec 016), `start_assassination_plot`/`query_known_plot`/`query_known_
 threats` (Spec 018, the last added in Spec 020), `start_spy_mission`/
-`query_known_secret`/`query_known_rumors_at` (Spec 019), and `speak_to`
-(Spec 021, a no-mechanical-effect conversation tool for characterization).
-Spec 020 adds no new tools — NPCs now pursue three more goal types
-(`improve_relationship`, `eliminate_rival`, `raise_army`) entirely
-through the strategic tick, the exact same commands these tools already
-expose, with no player action required. More tools are added by later
-specs as their domain systems land.
+`query_known_secret`/`query_known_rumors_at` (Spec 019), `speak_to`
+(Spec 021, a no-mechanical-effect conversation tool for characterization),
+and `start_siege`/`query_known_siege` (Spec 022). Spec 020 adds no new
+tools — NPCs now pursue three more goal types (`improve_relationship`,
+`eliminate_rival`, `raise_army`) entirely through the strategic tick, the
+exact same commands these tools already expose, with no player action
+required. More tools are added by later specs as their domain systems
+land.
 """
 
 from __future__ import annotations
@@ -268,6 +269,27 @@ def build_server(game: GameSession) -> MCPServer:
             rumor_predicate=rumor_predicate,
             rumor_value=rumor_value,
         )
+
+    @server.tool()
+    def start_siege(siege_id: str, army_id: str) -> dict:
+        """Lay siege to the location where army_id is currently
+        stationed. The location must be controlled by a different house
+        than army_id's owner, must not already be under siege, and must
+        have no enemy army holding the field there (engage_battle first
+        if one does). A siege takes time (advance_time to progress it,
+        every 7 days) and can end three ways: it succeeds (the location's
+        controlling house changes), it breaks (the besieging army's
+        morale collapses from attrition or it has no soldiers left), or
+        the player lifts it by simply marching the army elsewhere with
+        move_army. Use query_known_siege to check on it."""
+        return commands.start_siege(game, siege_id, army_id)
+
+    @server.tool()
+    def query_known_siege(siege_id: str) -> dict:
+        """Check a siege's progress and status. Unlike a plot, a siege
+        isn't secret — an army camped outside the walls is visible to
+        anyone."""
+        return queries.query_known_siege(game, siege_id)
 
     @server.tool()
     def speak_to(listener_id: str, topic: str | None = None) -> dict:
