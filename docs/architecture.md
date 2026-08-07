@@ -3636,7 +3636,11 @@ This repository currently implements, in order:
   `character_state`, `locations`, `events`, and `command_log`; the
   concrete `SqlAlchemyWorldTransaction`; the invariant checker (§69-§70);
   and Alembic migrations under `migrations/`.
+- **Implementation Spec 003 — Deterministic RNG** (§95): `SimulationRNG`
+  (`simulation/rng.py`), which derives every roll from `(campaign_seed,
+  stream name, world_revision, roll index)` — reproducible without a
+  persisted cursor, since `world_revision` is already durable state (§7).
 
-No gameplay logic yet — Specs 003+ build RNG, the lore compiler, the
-scenario system, movement/time, and the MCP server on top of this
-foundation, in the order listed in §95.
+No gameplay logic yet — Specs 004+ build the lore compiler, the scenario
+system, movement/time, and the MCP server on top of this foundation, in
+the order listed in §95.

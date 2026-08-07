@@ -21,6 +21,8 @@ sequence):
 - **Spec 002 — Campaign Database**: SQLAlchemy models, the concrete
   `SqlAlchemyWorldTransaction`, the invariant checker, and Alembic
   migrations.
+- **Spec 003 — Deterministic RNG**: `SimulationRNG`, seeded per campaign
+  with named, revision-scoped streams.
 
 No gameplay yet.
 
