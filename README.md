@@ -58,6 +58,15 @@ sequence):
   `"be_at"` goal travel toward it on their own, every 3 days, with no
   player command. Verified: 30 days of silence moves Addam of Hull from
   Hull to Dragonstone unassisted.
+- **Spec 015 — Economy**: house treasuries (`gold`, `monthly_income`,
+  `monthly_expenses`); `spend`/`deposit`/`transfer` are the only way gold
+  moves, and `spend` refuses to go negative. `make_diplomatic_offer` now
+  checks solvency before evaluating a `gold_promised` offer and actually
+  transfers the gold on acceptance. The monthly upkeep tick applies every
+  house's net income/expenses every 30 days with no player command, same
+  pattern as the strategic tick. All six lore houses in
+  `gullet_jace_survives` now have real starting treasuries, House
+  Velaryon running a deficit after the Gullet cost it its fleet.
 
 ## Playing
 

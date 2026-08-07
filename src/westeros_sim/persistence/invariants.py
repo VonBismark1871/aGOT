@@ -18,6 +18,7 @@ from westeros_sim.persistence.models.campaign import CampaignRow
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.models.events import EventRow
 from westeros_sim.persistence.models.goals import GoalRow
+from westeros_sim.persistence.models.houses import HouseTreasuryRow
 from westeros_sim.persistence.models.knowledge import BeliefRow
 from westeros_sim.persistence.models.memory import MemoryRow
 from westeros_sim.persistence.models.relationships import RelationshipRow
@@ -36,6 +37,7 @@ def check_invariants(session: Session) -> list[str]:
     violations.extend(_check_goal_values_in_range(session))
     violations.extend(_check_belief_confidence_in_range(session))
     violations.extend(_check_memory_values_in_range(session))
+    violations.extend(_check_treasury_gold_non_negative(session))
     return violations
 
 
@@ -129,4 +131,12 @@ def _check_memory_values_in_range(session: Session) -> list[str]:
                 violations.append(
                     f"memory {memory.id} {field_name}={value} is outside {bounds}"
                 )
+    return violations
+
+
+def _check_treasury_gold_non_negative(session: Session) -> list[str]:
+    violations = []
+    for treasury in session.execute(select(HouseTreasuryRow)).scalars():
+        if treasury.gold < 0:
+            violations.append(f"house {treasury.house_id} treasury is negative: {treasury.gold}")
     return violations

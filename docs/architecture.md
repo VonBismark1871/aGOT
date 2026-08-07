@@ -3809,3 +3809,39 @@ This repository currently implements, in order:
 No gameplay logic yet beyond movement/diplomacy/autonomy — Specs 015+
 build economy and military on top of this foundation, in the order
 listed in §95.
+
+- **Implementation Spec 015 — Economy** (§95, §33): `domain/economy/
+  model.py`'s `Treasury` (`gold` ≥ 0, `monthly_income`, `monthly_expenses`,
+  `net_monthly()`) as a single aggregate per house — §33's per-source
+  breakdown (lands/ports/trade/taxes income, army/fleet/court/repairs/
+  mercenaries/debt expenses) stays a future refinement once a system
+  actually produces those line items (likely Spec 016, once armies have
+  upkeep costs), documented rather than faked. `persistence/models/
+  houses.py`'s `HouseTreasuryRow` holds the mutable state (`house_id` is
+  *not* a foreign key — houses live in `lore.sqlite`, same relationship
+  `routes`/`title_holders` already have). `application/services/
+  economy.py`'s `spend`/`deposit`/`transfer` are the only way
+  `house_treasuries.gold` changes; `spend` (and therefore `transfer`)
+  raises `PreconditionError` if the house can't afford it — §15's "every
+  promise of gold checks solvency" enforced as a hard precondition, not
+  scored. `make_diplomatic_offer` (Spec 013) now calls `check_solvency`
+  *before* persuasion is even evaluated for any `gold_promised` offer, and
+  on acceptance calls `transfer` immediately — no separate unpaid-debt
+  ledger. The monthly upkeep tick (`simulation/upkeep.py`) is the other
+  half: every `MONTHLY_UPKEEP_INTERVAL_DAYS` (30), each named house's
+  `net_monthly()` is applied — deposited if positive, spent up to what's
+  actually there if negative (a house running a deficit it can't fully
+  cover isn't an error, same as any other transaction) — and reschedules
+  itself, exactly like the strategic tick (§86's Definition of Done
+  extended to treasuries). `scenarios/schemas.py`'s `HouseOverride` and
+  `scenarios/loader.py` seed a `HouseTreasuryRow` for every lore house at
+  bootstrap (0/0/0 if absent from `overrides.houses`) and schedule the
+  first monthly upkeep tick for any house with nonzero income or expenses.
+  `data/scenarios/gullet_jace_survives/overrides.yaml` now gives all six
+  lore houses real starting treasuries, House Velaryon deliberately
+  running a deficit (the Gullet cost it most of the Driftmark fleet — the
+  scenario's own divergence point, §33 made concrete). Verified end to
+  end against the real scenario: bootstrapping seeds all six treasuries
+  and schedules the first upkeep tick 30 days out, and advancing 31 days
+  with no player command applies every house's net income/expenses with
+  no manual intervention.

@@ -17,6 +17,7 @@ from westeros_sim.domain.errors import PreconditionError
 from westeros_sim.domain.events import Event
 from westeros_sim.domain.time import GameDate
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
+from westeros_sim.persistence.models.houses import HouseTreasuryRow
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
 
 
@@ -33,8 +34,16 @@ def _offer(recipient_id: str = "corlys", **terms) -> Command:
 @pytest.fixture
 def with_corlys(seeded_engine):
     with Session(seeded_engine) as session:
+        jace = session.get(CharacterRow, "jacaerys")
+        jace.house_id = "house_targaryen"
         session.add(
-            CharacterRow(id="corlys", name="Corlys Velaryon", sex="male", birth_year=53)
+            CharacterRow(
+                id="corlys",
+                name="Corlys Velaryon",
+                sex="male",
+                birth_year=53,
+                house_id="house_velaryon",
+            )
         )
         session.flush()
         session.add(
@@ -42,6 +51,8 @@ def with_corlys(seeded_engine):
                 character_id="corlys", alive=True, location_id="dragonstone", health=0.6
             )
         )
+        session.add(HouseTreasuryRow(house_id="house_targaryen", gold=1000.0))
+        session.add(HouseTreasuryRow(house_id="house_velaryon", gold=50.0))
         session.commit()
     return seeded_engine
 
@@ -100,6 +111,47 @@ def test_generous_offer_to_a_favorable_relationship_is_accepted(with_corlys) -> 
         jace_to_corlys = get_relationship(tx, "jacaerys", "corlys")
         assert jace_to_corlys is not None
         assert jace_to_corlys.obligation > 0.0  # Jace now owes Corlys
+
+
+def test_accepted_gold_offer_actually_moves_gold_between_treasuries(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(
+            _offer(recognition=True, gold_promised=200.0),
+            MakeDiplomaticOfferHandler(),
+            tx,
+        )
+        assert result.status == "success"
+
+    with Session(with_corlys) as session:
+        from westeros_sim.persistence.models.houses import HouseTreasuryRow
+
+        targaryen = session.get(HouseTreasuryRow, "house_targaryen")
+        velaryon = session.get(HouseTreasuryRow, "house_velaryon")
+        assert targaryen.gold == 800.0  # 1000 - 200
+        assert velaryon.gold == 250.0  # 50 + 200
+
+
+def test_gold_offer_beyond_treasury_is_rejected_before_evaluation(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        with pytest.raises(PreconditionError, match="cannot afford"):
+            execute_command(
+                _offer(recognition=True, gold_promised=10_000.0),
+                MakeDiplomaticOfferHandler(),
+                tx,
+            )
+
+    with Session(with_corlys) as session:
+        from westeros_sim.persistence.models.houses import HouseTreasuryRow
+
+        # nothing moved — the check happens before persuasion is even evaluated
+        assert session.get(HouseTreasuryRow, "house_targaryen").gold == 1000.0
+        assert session.get(HouseTreasuryRow, "house_velaryon").gold == 50.0
 
 
 def test_empty_offer_is_rejected_even_with_a_favorable_relationship(with_corlys) -> None:

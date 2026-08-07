@@ -33,6 +33,18 @@ class CharacterOverride(pydantic.BaseModel):
     current_activity: str | None = None
 
 
+class HouseOverride(pydantic.BaseModel):
+    """A house's starting treasury (docs/architecture.md §33,
+    Implementation Spec 015). A house *absent* from `overrides.houses`
+    still gets a treasury row, at 0/0/0 — see `scenarios.loader`."""
+
+    model_config = pydantic.ConfigDict(extra="forbid")
+
+    gold: float = pydantic.Field(default=0.0, ge=0.0)
+    monthly_income: float = 0.0
+    monthly_expenses: float = 0.0
+
+
 class ScenarioOverrides(pydantic.BaseModel):
     model_config = pydantic.ConfigDict(extra="forbid")
 
@@ -41,6 +53,7 @@ class ScenarioOverrides(pydantic.BaseModel):
     """title_id -> holder_character_id, or `None` for an explicit vacancy.
     A title *absent* from this mapping keeps lore's default holder — see
     `scenarios.loader.load_scenario`."""
+    houses: dict[str, HouseOverride] = pydantic.Field(default_factory=dict)
 
 
 class GoalSeed(pydantic.BaseModel):

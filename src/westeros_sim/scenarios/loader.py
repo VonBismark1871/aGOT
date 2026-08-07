@@ -21,6 +21,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from westeros_sim.lore.loader import list_characters as list_lore_characters
+from westeros_sim.lore.loader import list_houses as list_lore_houses
 from westeros_sim.lore.loader import list_locations as list_lore_locations
 from westeros_sim.lore.loader import list_routes as list_lore_routes
 from westeros_sim.lore.loader import list_titles as list_lore_titles
@@ -29,6 +30,7 @@ from westeros_sim.persistence.engine import bootstrap_campaign
 from westeros_sim.persistence.invariants import check_invariants
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.models.goals import GoalRow
+from westeros_sim.persistence.models.houses import HouseTreasuryRow
 from westeros_sim.persistence.models.knowledge import BeliefRow, ClaimRow
 from westeros_sim.persistence.models.locations import LocationRow
 from westeros_sim.persistence.models.routes import RouteRow
@@ -40,6 +42,7 @@ from westeros_sim.scenarios.schemas import (
     ScenarioOverrides,
 )
 from westeros_sim.simulation.ticks import schedule_next_strategic_tick
+from westeros_sim.simulation.upkeep import schedule_next_monthly_upkeep
 
 
 class ScenarioValidationError(Exception):
@@ -92,9 +95,12 @@ def bootstrap_campaign_from_scenario(
         lore_locations = {loc.id: loc for loc in list_lore_locations(lore_session)}
         lore_titles = {t.id: t for t in list_lore_titles(lore_session)}
         lore_routes = {r.id: r for r in list_lore_routes(lore_session)}
+        lore_houses = {h.id: h for h in list_lore_houses(lore_session)}
     lore_engine.dispose()
 
-    errors = _validate_scenario(scenario, lore_characters, lore_locations, lore_titles)
+    errors = _validate_scenario(
+        scenario, lore_characters, lore_locations, lore_titles, lore_houses
+    )
     if errors:
         raise ScenarioValidationError(errors)
 
@@ -126,6 +132,17 @@ def bootstrap_campaign_from_scenario(
                     birth_year=character.birth_year,
                     birth_moon=character.birth_moon,
                     birth_day=character.birth_day,
+                    house_id=character.house_id,
+                )
+            )
+        for house_id in lore_houses:
+            override = scenario.overrides.houses.get(house_id)
+            session.add(
+                HouseTreasuryRow(
+                    house_id=house_id,
+                    gold=override.gold if override else 0.0,
+                    monthly_income=override.monthly_income if override else 0.0,
+                    monthly_expenses=override.monthly_expenses if override else 0.0,
                 )
             )
         for route in lore_routes.values():
@@ -203,6 +220,19 @@ def bootstrap_campaign_from_scenario(
                 character_ids=active_character_ids,
             )
 
+        indebted_or_earning_house_ids = sorted(
+            house_id
+            for house_id in lore_houses
+            if (override := scenario.overrides.houses.get(house_id)) is not None
+            and (override.monthly_income != 0.0 or override.monthly_expenses != 0.0)
+        )
+        if indebted_or_earning_house_ids:
+            schedule_next_monthly_upkeep(
+                session,
+                after=scenario.manifest.base_date,
+                house_ids=indebted_or_earning_house_ids,
+            )
+
         session.flush()
         violations = check_invariants(session)
         if violations:
@@ -224,6 +254,7 @@ def _validate_scenario(
     lore_characters: dict,
     lore_locations: dict,
     lore_titles: dict,
+    lore_houses: dict,
 ) -> list[str]:
     errors: list[str] = []
 
@@ -258,6 +289,10 @@ def _validate_scenario(
             errors.append(
                 f"overrides.yaml: title {title_id!r} has unknown holder {holder_id!r}"
             )
+
+    for house_id in scenario.overrides.houses:
+        if house_id not in lore_houses:
+            errors.append(f"overrides.yaml: unknown house id {house_id!r}")
 
     claim_ids: set[str] = set()
     for claim in scenario.knowledge.claims:

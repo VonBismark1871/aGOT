@@ -141,3 +141,39 @@ titles:
   iron_throne: aegon_ii_targaryen
   prince_of_dragonstone: null
   lord_of_the_tides: corlys_velaryon
+
+# Starting treasuries (docs/architecture.md §33, Implementation Spec 015).
+# A house absent here still gets a 0/0/0 treasury row — see
+# scenarios.loader. House Velaryon is deliberately running a deficit: the
+# Gullet cost it most of the Driftmark fleet, this scenario's whole
+# premise (docs/architecture.md's divergence point).
+houses:
+  house_targaryen:
+    gold: 2000.0
+    monthly_income: 150.0
+    monthly_expenses: 100.0
+
+  house_velaryon:
+    gold: 300.0
+    monthly_income: 40.0
+    monthly_expenses: 60.0
+
+  house_hightower:
+    gold: 1500.0
+    monthly_income: 120.0
+    monthly_expenses: 50.0
+
+  house_lannister:
+    gold: 1800.0
+    monthly_income: 130.0
+    monthly_expenses: 60.0
+
+  house_strong:
+    gold: 400.0
+    monthly_income: 30.0
+    monthly_expenses: 20.0
+
+  house_celtigar:
+    gold: 250.0
+    monthly_income: 15.0
+    monthly_expenses: 10.0

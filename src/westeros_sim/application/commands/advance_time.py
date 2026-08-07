@@ -13,12 +13,13 @@ Time advances one day at a time so a scheduled event due partway through
 a multi-day request still fires on the right day, not all at once at the
 end.
 
-Also processes `"strategic_tick"` events (Implementation Spec 014),
-rescheduling the next one so the world keeps evolving whether or not the
-player is watching (§86). Unlike a travel arrival, a background NPC
-action doesn't count as an `until_interruption` stop by itself — the
-player asked to skip ahead to something that concerns *them*, not to see
-every NPC's every move; it still shows up in event history via a query.
+Also processes `"strategic_tick"` events (Implementation Spec 014) and
+`"monthly_upkeep"` events (Spec 015), rescheduling each so the world
+keeps evolving whether or not the player is watching (§86). Unlike a
+travel arrival, neither counts as an `until_interruption` stop by
+itself — the player asked to skip ahead to something that concerns
+*them*, not to see every NPC's every move or every house's monthly
+ledger; both still show up in event history via a query.
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from westeros_sim.persistence.models.scheduled_events import ScheduledEventRow
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
 from westeros_sim.simulation.scheduler import pop_due_events
 from westeros_sim.simulation.ticks import run_strategic_tick, schedule_next_strategic_tick
+from westeros_sim.simulation.upkeep import run_monthly_upkeep, schedule_next_monthly_upkeep
 
 MAX_INTERRUPTION_LOOKAHEAD_DAYS = 3650
 
@@ -90,6 +92,15 @@ class AdvanceTimeHandler(CommandHandler[Command]):
                     # watching (§86) — a tick reschedules itself
                     schedule_next_strategic_tick(
                         session, after=current_date, character_ids=character_ids
+                    )
+                elif scheduled.type == "monthly_upkeep":
+                    house_ids = scheduled.payload["house_ids"]
+                    upkeep_events = run_monthly_upkeep(
+                        tx, house_ids, occurred_on=current_date
+                    )
+                    created_events.extend(upkeep_events)
+                    schedule_next_monthly_upkeep(
+                        session, after=current_date, house_ids=house_ids
                     )
                 else:  # pragma: no cover - no other scheduled event types exist yet
                     raise PreconditionError(f"unknown scheduled event type {scheduled.type!r}")

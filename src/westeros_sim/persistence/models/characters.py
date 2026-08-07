@@ -25,6 +25,11 @@ class CharacterRow(Base):
     birth_year: Mapped[int | None] = mapped_column(default=None)
     birth_moon: Mapped[int | None] = mapped_column(default=None)
     birth_day: Mapped[int | None] = mapped_column(default=None)
+    house_id: Mapped[str | None] = mapped_column(default=None)
+    """References a house's identity — the house *catalog* stays in
+    lore.sqlite (§54); this is only which one a character draws a
+    treasury from (§29, §33, Spec 015). `None` for characters with no
+    house tie (dragonseeds, sellswords, maesters, ...)."""
 
 
 class CharacterStateRow(Base):
