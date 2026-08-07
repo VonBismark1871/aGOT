@@ -28,8 +28,12 @@ sequence):
 - **Spec 005 — Scenario System**: `data/scenarios/gullet_jace_survives`
   bootstraps a playable starting campaign
   (`uv run westeros campaign new gullet_jace_survives -o campaign.sqlite`).
+- **Spec 006 — Movement and Time**: `travel` + `advance_time` commands —
+  routes, activities, and the scheduler. First spec with actual gameplay.
 
-No gameplay yet.
+No CLI/MCP surface for gameplay commands yet (that's Spec 007) — travel
+and advance_time are exercised directly against the application layer;
+see `tests/integration/test_travel.py`.
 
 ## Development
 

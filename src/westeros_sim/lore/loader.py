@@ -18,6 +18,7 @@ from westeros_sim.lore.models import (
     LoreDragonRow,
     LoreHouseRow,
     LoreLocationRow,
+    LoreRouteRow,
     LoreTitleRow,
 )
 
@@ -44,3 +45,7 @@ def list_dragons(session: Session) -> list[LoreDragonRow]:
 
 def list_titles(session: Session) -> list[LoreTitleRow]:
     return list(session.execute(select(LoreTitleRow)).scalars().all())
+
+
+def list_routes(session: Session) -> list[LoreRouteRow]:
+    return list(session.execute(select(LoreRouteRow)).scalars().all())

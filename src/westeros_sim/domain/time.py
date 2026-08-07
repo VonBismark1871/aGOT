@@ -61,6 +61,11 @@ class GameDate(pydantic.BaseModel):
         year = total_moons // MOONS_PER_YEAR
         return GameDate(year=year, moon=moon, day=day)
 
+    def days_until(self, other: GameDate) -> int:
+        """How many days from this date until `other` — negative if
+        `other` is earlier."""
+        return other._ordinal() - self._ordinal()
+
 
 @runtime_checkable
 class WorldClock(Protocol):

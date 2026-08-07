@@ -10,6 +10,7 @@ from westeros_sim.domain.time import GameDate
 from westeros_sim.persistence.engine import bootstrap_campaign, create_campaign_engine
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.models.locations import LocationRow
+from westeros_sim.persistence.models.routes import RouteRow
 
 
 @pytest.fixture
@@ -26,8 +27,9 @@ def engine(tmp_path) -> Engine:
 
 @pytest.fixture
 def seeded_engine(engine: Engine) -> Engine:
-    """A campaign with two locations and one character already placed,
-    for tests that need something to move/reference."""
+    """A campaign with two locations, a route between them, and one
+    character already placed, for tests that need something to move
+    along/reference."""
     with Session(engine) as session:
         session.add_all(
             [
@@ -51,6 +53,16 @@ def seeded_engine(engine: Engine) -> Engine:
                 location_id="dragonstone",
                 health=0.9,
                 current_activity=None,
+            )
+        )
+        session.add(
+            RouteRow(
+                id="dragonstone_driftmark",
+                from_location_id="dragonstone",
+                to_location_id="driftmark",
+                modes=["ship", "dragon"],
+                distance=37,
+                travel_days={"ship": 1, "dragon": 0.2},
             )
         )
         session.commit()

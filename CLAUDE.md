@@ -49,26 +49,29 @@ tests, not by prompting.
 ## Layering
 
 ```
-domain/        no dependency on application, mcp, or Claude
-application/    commands + queries + services; depends on domain only
+domain/        pure rules/entities/ports; zero dependency on anything else here
+application/    commands + queries; orchestrate domain logic against persistence
 simulation/     scheduler, RNG, NPC AI; depends on domain + application
-persistence/    SQLAlchemy models/repositories; implements domain interfaces
+persistence/    SQLAlchemy models/repositories; implements domain ports (WorldTransaction, ...)
 mcp/            thin adapter: MCP tool -> application command/query
 cli/            thin adapter: CLI command -> application command/query
 ```
 
-`domain/` must never import from `mcp/`, `simulation/`, `persistence/`, or
-any Claude/Agent SDK package. Tests enforce this (see
-`tests/unit/test_layering.py` once it exists).
+The one boundary that's load-bearing for CLAUDE.md rules 1-3 is `domain/`:
+it must never import from `application/`, `mcp/`, `simulation/`,
+`persistence/`, or any Claude/Agent SDK package, so that pathfinding,
+utility scoring, and every other rule stays testable and reusable no
+matter what calls it. `tests/unit/test_layering.py` enforces this for
+`domain/` specifically — it is not, and is not meant to be, a general ban
+on `application/` touching persistence. A `CommandHandler` legitimately
+uses `persistence.repositories` (or `WorldTransaction.session` directly)
+to fetch and mutate rows; it calls into `domain/` for the parts of the
+logic that don't need a database (§62: keep that logic next to the system
+it governs, e.g. `domain/movement/`, `domain/diplomacy/`, not
+reimplemented inline in a handler or, worse, inside `mcp/`).
 
 ## Working on this repo
 
-- This is Implementation Spec 001 (project skeleton) territory: interfaces
-  and structure, not gameplay. Follow the spec sequence in
-  `docs/architecture.md` §95 — don't jump ahead to a later spec's
-  responsibilities inside an earlier one.
+- Follow the spec sequence in `docs/architecture.md` §95 — don't jump
+  ahead to a later spec's responsibilities inside an earlier one.
 - Type hints everywhere; every new module needs tests.
-- Prefer small, composable domain services over god-objects; see §62 for
-  why domain logic must live next to the system it governs
-  (`domain/diplomacy/`, `domain/military/`, ...) rather than being
-  reimplemented inside `mcp/`.

@@ -26,6 +26,7 @@ from westeros_sim.lore.models import (
     LoreDragonRow,
     LoreHouseRow,
     LoreLocationRow,
+    LoreRouteRow,
     LoreTitleRow,
 )
 from westeros_sim.lore.schemas import (
@@ -33,6 +34,7 @@ from westeros_sim.lore.schemas import (
     DragonLore,
     HouseLore,
     LocationLore,
+    RouteLore,
     TitleLore,
 )
 
@@ -52,6 +54,7 @@ class LoreBundle:
     locations: dict[str, LocationLore]
     dragons: dict[str, DragonLore]
     titles: dict[str, TitleLore]
+    routes: dict[str, RouteLore]
 
     def counts(self) -> dict[str, int]:
         return {
@@ -60,6 +63,7 @@ class LoreBundle:
             "locations": len(self.locations),
             "dragons": len(self.dragons),
             "titles": len(self.titles),
+            "routes": len(self.routes),
         }
 
 
@@ -74,11 +78,12 @@ def load_and_validate(source_dir: Path) -> LoreBundle:
     locations = _load_category(source_dir / "locations", LocationLore, errors)
     dragons = _load_category(source_dir / "dragons", DragonLore, errors)
     titles = _load_category(source_dir / "titles", TitleLore, errors)
+    routes = _load_category(source_dir / "routes", RouteLore, errors)
 
     if errors:
         raise LoreValidationError(errors)
 
-    bundle = LoreBundle(characters, houses, locations, dragons, titles)
+    bundle = LoreBundle(characters, houses, locations, dragons, titles, routes)
     errors.extend(_check_cross_references(bundle))
     if errors:
         raise LoreValidationError(errors)
@@ -102,6 +107,7 @@ def compile_lore(source_dir: Path, output_path: Path) -> LoreBundle:
         session.add_all(_location_row(location) for location in bundle.locations.values())
         session.add_all(_dragon_row(d) for d in bundle.dragons.values())
         session.add_all(_title_row(t) for t in bundle.titles.values())
+        session.add_all(_route_row(r) for r in bundle.routes.values())
         session.commit()
 
     engine.dispose()
@@ -215,6 +221,20 @@ def _check_cross_references(bundle: LoreBundle) -> list[str]:
                 f"{title.initial_holder_character_id!r}",
             )
 
+    for route in bundle.routes.values():
+        require(
+            route.from_location_id in bundle.locations,
+            f"route {route.id!r}: unknown from_location_id {route.from_location_id!r}",
+        )
+        require(
+            route.to_location_id in bundle.locations,
+            f"route {route.id!r}: unknown to_location_id {route.to_location_id!r}",
+        )
+        require(
+            route.from_location_id != route.to_location_id,
+            f"route {route.id!r}: from_location_id and to_location_id are the same",
+        )
+
     return errors
 
 
@@ -282,4 +302,16 @@ def _title_row(t: TitleLore) -> LoreTitleRow:
         initial_holder_character_id=t.initial_holder_character_id,
         succession_law=t.succession_law,
         source_refs=list(t.source_refs),
+    )
+
+
+def _route_row(r: RouteLore) -> LoreRouteRow:
+    return LoreRouteRow(
+        id=r.id,
+        from_location_id=r.from_location_id,
+        to_location_id=r.to_location_id,
+        modes=list(r.modes),
+        distance=r.distance,
+        travel_days=dict(r.travel_days),
+        source_refs=list(r.source_refs),
     )

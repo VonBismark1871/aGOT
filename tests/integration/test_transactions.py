@@ -31,7 +31,7 @@ class _MoveHandler(CommandHandler[Command]):
     command handler that Implementation Spec 006 adds."""
 
     def handle(self, command: Command, tx: SqlAlchemyWorldTransaction) -> CommandResult:
-        session: Session = tx._session  # test-only reach-through
+        session: Session = tx.session
         state = session.get(CharacterStateRow, command.actor_id)
         assert state is not None
         state.location_id = command.payload["destination"]
@@ -52,7 +52,7 @@ class _StrandingHandler(CommandHandler[Command]):
     exercises both the invariant checker and the rollback contract."""
 
     def handle(self, command: Command, tx: SqlAlchemyWorldTransaction) -> CommandResult:
-        session: Session = tx._session
+        session: Session = tx.session
         state = session.get(CharacterStateRow, command.actor_id)
         assert state is not None
         state.location_id = None
@@ -113,7 +113,7 @@ def test_successful_command_commits_event_and_advances_revision(seeded_engine) -
 def test_failed_command_leaves_db_unchanged(seeded_engine) -> None:
     class _ExplodingHandler(CommandHandler[Command]):
         def handle(self, command: Command, tx: SqlAlchemyWorldTransaction) -> CommandResult:
-            session: Session = tx._session
+            session: Session = tx.session
             state = session.get(CharacterStateRow, command.actor_id)
             state.location_id = "driftmark"
             tx.append_event(

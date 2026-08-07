@@ -22,12 +22,14 @@ from sqlalchemy.orm import Session
 
 from westeros_sim.lore.loader import list_characters as list_lore_characters
 from westeros_sim.lore.loader import list_locations as list_lore_locations
+from westeros_sim.lore.loader import list_routes as list_lore_routes
 from westeros_sim.lore.loader import list_titles as list_lore_titles
 from westeros_sim.lore.loader import open_lore_engine
 from westeros_sim.persistence.engine import bootstrap_campaign
 from westeros_sim.persistence.invariants import check_invariants
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.models.locations import LocationRow
+from westeros_sim.persistence.models.routes import RouteRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
 from westeros_sim.scenarios.schemas import ScenarioManifest, ScenarioOverrides
 
@@ -69,6 +71,7 @@ def bootstrap_campaign_from_scenario(
         lore_characters = {c.id: c for c in list_lore_characters(lore_session)}
         lore_locations = {loc.id: loc for loc in list_lore_locations(lore_session)}
         lore_titles = {t.id: t for t in list_lore_titles(lore_session)}
+        lore_routes = {r.id: r for r in list_lore_routes(lore_session)}
     lore_engine.dispose()
 
     errors = _validate_scenario(scenario, lore_characters, lore_locations, lore_titles)
@@ -103,6 +106,17 @@ def bootstrap_campaign_from_scenario(
                     birth_year=character.birth_year,
                     birth_moon=character.birth_moon,
                     birth_day=character.birth_day,
+                )
+            )
+        for route in lore_routes.values():
+            session.add(
+                RouteRow(
+                    id=route.id,
+                    from_location_id=route.from_location_id,
+                    to_location_id=route.to_location_id,
+                    modes=list(route.modes),
+                    distance=route.distance,
+                    travel_days=dict(route.travel_days),
                 )
             )
         session.flush()

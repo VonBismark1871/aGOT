@@ -35,6 +35,15 @@ class SqlAlchemyWorldTransaction(WorldTransaction):
     def world_revision(self) -> int:
         return self._revision
 
+    @property
+    def session(self) -> Session:
+        """The underlying SQLAlchemy session. Concrete command handlers
+        under `application/commands/<context>/` are expected to use this
+        (via `persistence.repositories` where one exists) to read and
+        mutate campaign entities — only `domain/` itself must stay
+        persistence-free (CLAUDE.md "Layering")."""
+        return self._session
+
     def _require_open(self) -> None:
         if self._finalized:
             raise RuntimeError("transaction already finalized")

@@ -99,3 +99,33 @@ class TitleLore(pydantic.BaseModel):
     initial_holder_character_id: str | None = None
     succession_law: str | None = None
     source_refs: tuple[str, ...] = ()
+
+
+class RouteLore(pydantic.BaseModel):
+    """A travel-graph edge (docs/architecture.md §25-§26). Geography, so
+    it's lore, not campaign state — undirected: `travel_days` applies
+    either direction until a scenario needs asymmetric routes (a river
+    current, a one-way pass), which isn't the case for the vertical
+    slice."""
+
+    model_config = pydantic.ConfigDict(extra="forbid")
+
+    id: str
+    from_location_id: str
+    to_location_id: str
+    modes: tuple[str, ...]
+    distance: float | None = None
+    travel_days: dict[str, float]
+    """mode -> days required by that mode. Every key in `modes` must have
+    an entry here."""
+    source_refs: tuple[str, ...] = ()
+
+    @pydantic.model_validator(mode="after")
+    def _travel_days_cover_every_mode(self) -> RouteLore:
+        missing = set(self.modes) - set(self.travel_days)
+        if missing:
+            raise ValueError(f"travel_days is missing an entry for mode(s) {sorted(missing)}")
+        for mode, days in self.travel_days.items():
+            if days <= 0:
+                raise ValueError(f"travel_days[{mode!r}] must be positive, got {days}")
+        return self

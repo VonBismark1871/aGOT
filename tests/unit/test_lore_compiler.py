@@ -48,6 +48,7 @@ def test_load_and_validate_accepts_a_minimal_valid_tree(tmp_path) -> None:
         "locations": 1,
         "dragons": 0,
         "titles": 0,
+        "routes": 0,
     }
 
 
@@ -72,6 +73,7 @@ def test_missing_category_directories_are_treated_as_empty(tmp_path) -> None:
         "locations": 0,
         "dragons": 0,
         "titles": 0,
+        "routes": 0,
     }
 
 

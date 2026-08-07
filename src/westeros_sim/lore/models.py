@@ -81,3 +81,15 @@ class LoreTitleRow(LoreBase):
     initial_holder_character_id: Mapped[str | None] = mapped_column(default=None)
     succession_law: Mapped[str | None] = mapped_column(default=None)
     source_refs: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+
+class LoreRouteRow(LoreBase):
+    __tablename__ = "routes"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    from_location_id: Mapped[str]
+    to_location_id: Mapped[str]
+    modes: Mapped[list[str]] = mapped_column(JSON, default=list)
+    distance: Mapped[float | None] = mapped_column(default=None)
+    travel_days: Mapped[dict[str, float]] = mapped_column(JSON, default=dict)
+    source_refs: Mapped[list[str]] = mapped_column(JSON, default=list)

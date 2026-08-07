@@ -3661,5 +3661,19 @@ This repository currently implements, in order:
   holder. `westeros campaign new gullet_jace_survives -o campaign.sqlite`
   produces a playable starting world.
 
-No gameplay logic yet — Specs 006+ build movement/time and the MCP server
-on top of this foundation, in the order listed in §95.
+- **Implementation Spec 006 — Movement and Time** (§95): the lore compiler
+  gained a `routes` category (§25-§26, undirected travel-graph edges with
+  per-mode durations); `domain.movement.routes.RouteGraph` does
+  persistence-free Dijkstra pathfinding; `travel` starts an `Activity`
+  and schedules a `"travel_arrival"` event rather than moving the actor
+  immediately; `advance_time` (days / until a date / until interruption)
+  steps the `WorldClock` one day at a time via
+  `simulation.scheduler.pop_due_events`, firing due events — for now,
+  only travel arrivals, which move the actor, close out the `Activity`,
+  and append a `travel_arrived` event. This is the first spec with real
+  gameplay: `westeros campaign new gullet_jace_survives` produces a world
+  Jacaerys can actually travel across.
+
+No gameplay logic yet beyond movement — Specs 007+ build the MCP server
+and everything after it on top of this foundation, in the order listed in
+§95.

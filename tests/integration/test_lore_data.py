@@ -28,6 +28,7 @@ def test_real_lore_source_compiles_cleanly(tmp_path) -> None:
     assert counts["houses"] >= 6
     assert counts["locations"] >= 10
     assert counts["dragons"] >= 5
+    assert counts["routes"] >= 10
 
 
 def test_jacaerys_has_disputed_parentage_recorded(tmp_path) -> None:

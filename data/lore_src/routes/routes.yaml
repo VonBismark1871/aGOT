@@ -1,0 +1,95 @@
+# The vertical-slice travel graph (docs/architecture.md §25-§26). Every
+# route is undirected — travel_days applies either direction. King's
+# Landing is the hub for the far-flung great-house seats (Oldtown,
+# Casterly Rock, Claw Isle) rather than modeling every direct sea lane.
+
+- id: dragonstone_driftmark
+  from_location_id: dragonstone
+  to_location_id: driftmark
+  modes: [ship, dragon]
+  distance: 37
+  travel_days: {ship: 1, dragon: 0.2}
+
+- id: dragonstone_kings_landing
+  from_location_id: dragonstone
+  to_location_id: kings_landing
+  modes: [ship, dragon]
+  distance: 50
+  travel_days: {ship: 1.5, dragon: 0.3}
+
+- id: dragonstone_harrenhal
+  from_location_id: dragonstone
+  to_location_id: harrenhal
+  modes: [dragon]
+  distance: 300
+  travel_days: {dragon: 1}
+
+- id: driftmark_hull
+  from_location_id: driftmark
+  to_location_id: hull
+  modes: [horse, ship]
+  distance: 10
+  travel_days: {horse: 1, ship: 0.5}
+
+- id: hull_high_tide
+  from_location_id: hull
+  to_location_id: high_tide
+  modes: [horse]
+  distance: 5
+  travel_days: {horse: 0.5}
+
+- id: hull_spicetown
+  from_location_id: hull
+  to_location_id: spicetown
+  modes: [horse]
+  distance: 5
+  travel_days: {horse: 0.5}
+
+- id: kings_landing_duskendale
+  from_location_id: kings_landing
+  to_location_id: duskendale
+  modes: [horse]
+  distance: 40
+  travel_days: {horse: 2}
+
+- id: duskendale_rooks_rest
+  from_location_id: duskendale
+  to_location_id: rooks_rest
+  modes: [horse]
+  distance: 30
+  travel_days: {horse: 1.5}
+
+- id: kings_landing_harrenhal
+  from_location_id: kings_landing
+  to_location_id: harrenhal
+  modes: [horse]
+  distance: 200
+  travel_days: {horse: 6}
+
+- id: harrenhal_gods_eye
+  from_location_id: harrenhal
+  to_location_id: gods_eye
+  modes: [horse]
+  distance: 15
+  travel_days: {horse: 0.5}
+
+- id: kings_landing_oldtown
+  from_location_id: kings_landing
+  to_location_id: oldtown
+  modes: [ship]
+  distance: 500
+  travel_days: {ship: 8}
+
+- id: kings_landing_casterly_rock
+  from_location_id: kings_landing
+  to_location_id: casterly_rock
+  modes: [ship, horse]
+  distance: 400
+  travel_days: {ship: 6, horse: 12}
+
+- id: kings_landing_claw_isle
+  from_location_id: kings_landing
+  to_location_id: claw_isle
+  modes: [ship]
+  distance: 60
+  travel_days: {ship: 1}
