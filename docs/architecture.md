@@ -3999,10 +3999,74 @@ freedom, not just the MVP loop.
   and monthly upkeep in the same `advance_time` call — the third system
   in a row to prove ticks compose without stepping on each other.
 
-This is the third and, for now, final spec built past the original §95
-sequence, completing the diplomatic/political/intrigue freedom the user
-asked for on top of the MVP loop: expanded diplomacy (Spec 017),
-assassination plots (Spec 018), and espionage/secrets/rumors (Spec 019)
-all sit on the same architecture the first 16 specs established — no
-rule bent, no new AI-facing mutation tool, every roll through
-`SimulationRNG`, every state change inside a `Command`.
+Specs 017-019 completed the diplomatic/political/intrigue freedom the
+user asked for on top of the MVP loop — expanded diplomacy (017),
+assassination plots (018), espionage/secrets/rumors (019) — all on the
+same architecture the first 16 specs established: no rule bent, no new
+AI-facing mutation tool, every roll through `SimulationRNG`, every state
+change inside a `Command`. But all three, on their own, only gave the
+*player* more to do — the world itself stayed passive except for one
+`"be_at"` goal type. Spec 020 fixes that.
+
+- **Implementation Spec 020 — NPC Autonomy Expansion** (§13, §86): the
+  strategic tick (`simulation/ticks.py`) grows from one goal type to
+  four. `"improve_relationship"` (target_id a character) extends a
+  recognition-only goodwill offer — same `domain.diplomacy.evaluate_
+  offer` formula and acceptance effects `make_diplomatic_offer` uses,
+  just without gold/title/marriage — whenever the target's trust hasn't
+  already cleared a threshold; once it has, the goal simply stops
+  generating a candidate, the same "quietly satisfied" shape `be_at`
+  already had, no explicit completion status needed.
+  `"eliminate_rival"` (target_id a character) sponsors a real
+  `start_assassination_plot` — no named participants, no committed
+  resources — unless one against that target is already `"active"`, so
+  an NPC doesn't stack duplicate plots. `"raise_army"` (no target_id)
+  raises one modest home-guard army for the character's own house, once,
+  skipped once their house already has any army at all. All three route
+  through the exact same application services/commands a player action
+  would — no parallel "NPC-only" mutation path, CLAUDE.md rule 3
+  unaffected.
+
+  A real correctness bug surfaced and got fixed while wiring the
+  relationship-goal path in: `apply_relationship_change` needs its
+  `source_event` already flushed (the `RelationshipChangeRow.event_id`
+  FK), so the goodwill-offer helper has to call `tx.append_event` on the
+  agreement event itself *before* returning — but `advance_time`'s
+  existing convention has every tick handler return unappended events
+  for a single trailing `append_event` loop to persist once.
+  Returning an already-appended event into that loop would insert the
+  same primary key twice and crash the commit. The fix: `_attempt_
+  goodwill_offer` appends every event it creates and returns `None`
+  instead of an event to re-append — which also turns out to be the
+  right call gameplay-wise, matching `monthly_upkeep`/`strategic_tick`'s
+  own precedent for not surfacing every background NPC micro-action as
+  an `until_interruption`-worthy event.
+
+  A second gap surfaced testing this against a real scenario: once NPCs
+  can autonomously plot against the *player*, `query_known_plot`'s
+  original sponsor-or-participant-only access rule meant the player
+  could never learn they'd been targeted at all, even after the plot
+  resolved. Fixed by letting the plot's target see it too, but only once
+  `status != "active"` — an ongoing plot against the player stays
+  invisible (§19's secrecy intact), a resolved one becomes visible
+  after the fact, matching how a real target would only learn about a
+  foiled or failed attempt afterward. `query_known_threats` (new MCP
+  tool) is how the player discovers a resolved plot's id without
+  already knowing it — the previous `query_known_plot` couldn't be
+  looked up at all without a known id.
+
+  `gullet_jace_survives`'s `initial_goals.yaml` now includes a canon
+  detail made mechanical: Aemond Targaryen has an `eliminate_rival` goal
+  targeting Jacaerys — Fire & Blood's own plot, now something the
+  simulation actually pursues rather than narrative color. Verified end
+  to end against the real scenario: advancing 60 days with *zero* player
+  commands produced three separate autonomous plots from Aemond against
+  Jacaerys (two resolved as failed attempts, one left active) — the
+  first real demonstration of an opposing NPC acting as something
+  resembling an adversary, not just scenery.
+
+This is the fourth spec built past the original §95 sequence, and the
+one that actually answers "does this feel like a living political
+world" rather than "does the player have more verbs" — Specs 021-024
+(open dialogue, sieges, battle captures, marriage consequences and
+wider rumor spread) continue in the same direction.

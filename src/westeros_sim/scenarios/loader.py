@@ -432,6 +432,20 @@ def _validate_scenario(
                     f"initial_goals.yaml: goal {goal.id!r} has unknown target_id "
                     f"{goal.target_id!r}"
                 )
+        elif goal.type in ("improve_relationship", "eliminate_rival"):
+            if goal.target_id is None:
+                errors.append(
+                    f"initial_goals.yaml: goal {goal.id!r} type {goal.type!r} needs target_id"
+                )
+            elif goal.target_id not in lore_characters:
+                errors.append(
+                    f"initial_goals.yaml: goal {goal.id!r} has unknown target_id "
+                    f"{goal.target_id!r}"
+                )
+            elif goal.target_id == goal.character_id:
+                errors.append(
+                    f"initial_goals.yaml: goal {goal.id!r} targets its own character_id"
+                )
 
     army_ids: set[str] = set()
     for army in scenario.armies.armies:

@@ -256,6 +256,68 @@ def test_query_known_plot_rejects_a_plot_the_player_has_no_part_in(game: GameSes
         asyncio.run(server.call_tool("query_known_plot", {"plot_id": "test_plot_1"}))
 
 
+def test_query_known_plot_rejects_an_active_plot_targeting_the_player(game: GameSession) -> None:
+    with Session(game.engine) as session:
+        from westeros_sim.persistence.models.intrigue import PlotRow
+
+        session.add(
+            PlotRow(
+                id="plot_against_jace", sponsor_id="aemond_targaryen",
+                target_id="jacaerys_velaryon", secrecy=0.7, progress=0.2, status="active",
+            )
+        )
+        session.commit()
+
+    server = build_server(game)
+    with pytest.raises(ToolError):
+        asyncio.run(server.call_tool("query_known_plot", {"plot_id": "plot_against_jace"}))
+
+
+def test_query_known_plot_reveals_a_resolved_plot_targeting_the_player(game: GameSession) -> None:
+    with Session(game.engine) as session:
+        from westeros_sim.persistence.models.intrigue import PlotRow
+
+        session.add(
+            PlotRow(
+                id="plot_against_jace", sponsor_id="aemond_targaryen",
+                target_id="jacaerys_velaryon", secrecy=0.7, progress=1.0, status="failed",
+            )
+        )
+        session.commit()
+
+    plot = _call(game, "query_known_plot", plot_id="plot_against_jace")
+    assert plot["sponsor_id"] == "aemond_targaryen"
+    assert plot["status"] == "failed"
+
+
+def test_query_known_threats_lists_only_resolved_plots_against_the_player(
+    game: GameSession,
+) -> None:
+    with Session(game.engine) as session:
+        from westeros_sim.persistence.models.intrigue import PlotRow
+
+        session.add_all(
+            [
+                PlotRow(
+                    id="plot_active", sponsor_id="aemond_targaryen",
+                    target_id="jacaerys_velaryon", secrecy=0.7, progress=0.2, status="active",
+                ),
+                PlotRow(
+                    id="plot_resolved", sponsor_id="criston_cole",
+                    target_id="jacaerys_velaryon", secrecy=0.7, progress=1.0, status="exposed",
+                ),
+            ]
+        )
+        session.commit()
+
+    threats = _call(game, "query_known_threats")
+    # `_call` only decodes the first content block; with exactly one
+    # resolved threat that's the item itself, not a one-element list —
+    # either way this confirms plot_active never surfaces
+    assert "plot_active" not in str(threats)
+    assert threats["id"] == "plot_resolved"
+
+
 def test_advance_time_eventually_resolves_a_plot_through_mcp_tools(game: GameSession) -> None:
     _call(game, "start_assassination_plot", plot_id="test_plot_1", target_id="aemond_targaryen")
     _call(game, "advance_time", days=60)

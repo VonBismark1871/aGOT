@@ -10,10 +10,14 @@ by whoever launches the server (`westeros mcp serve`, Spec 008's
 This toolset is intentionally small (§39: "не давать Claude 100
 инструментов"): four read-only/action tools plus `make_diplomatic_offer`
 (Spec 013), `raise_army`/`move_army`/`engage_battle`/`query_known_army`
-(Spec 016), `start_assassination_plot`/`query_known_plot` (Spec 018),
-and `start_spy_mission`/`query_known_secret`/`query_known_rumors_at`
-(Spec 019). More are added by later specs as their domain systems
-land — `speak_to`, `issue_order`, and so on.
+(Spec 016), `start_assassination_plot`/`query_known_plot`/`query_known_
+threats` (Spec 018, the last added in Spec 020), and `start_spy_mission`/
+`query_known_secret`/`query_known_rumors_at` (Spec 019). Spec 020 adds
+no new tools — NPCs now pursue three more goal types (`improve_
+relationship`, `eliminate_rival`, `raise_army`) entirely through the
+strategic tick, the exact same commands these tools already expose, with
+no player action required. More tools are added by later specs as their
+domain systems land — `speak_to`, `issue_order`, and so on.
 """
 
 from __future__ import annotations
@@ -65,11 +69,20 @@ def build_server(game: GameSession) -> MCPServer:
 
     @server.tool()
     def query_known_plot(plot_id: str) -> dict:
-        """Check on a plot you sponsored or are participating in: its
-        status, progress, secrecy, and resources committed. You cannot
-        look up a plot you have no part in — there is no way to see
-        someone else's secret plots."""
+        """Check on a plot: full detail any time if you sponsored or
+        participated in it; if you were the target, only once it's no
+        longer active (exposed, succeeded, or failed) — an ongoing plot
+        against you stays hidden. There is no way to see someone else's
+        active secret plot."""
         return queries.query_known_plot(game, plot_id)
+
+    @server.tool()
+    def query_known_threats() -> list:
+        """Every resolved plot (exposed, succeeded, or failed) that
+        targeted you — how you'd learn a plot ever existed, since you
+        can't look one up by id without already knowing it. An active
+        plot against you never appears here."""
+        return queries.query_known_threats(game)
 
     @server.tool()
     def query_known_secret(secret_id: str) -> dict:

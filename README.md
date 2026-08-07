@@ -104,8 +104,23 @@ sequence):
   one the querying character already learned. An exposed spy risks
   capture, reusing the same `held_by_house_id` field a diplomatic
   hostage uses. `intercept_letters`/`recruit_agent` are rejected rather
-  than faked. This completes the diplomacy/intrigue/espionage work built
-  past the original 16-spec plan.
+  than faked.
+- **Spec 020 — NPC Autonomy Expansion**: the strategic tick grows from
+  one goal type (`be_at`) to four — `improve_relationship` (a goodwill
+  offer, same formula `make_diplomatic_offer` uses), `eliminate_rival`
+  (sponsors a real assassination plot), `raise_army` (a modest
+  home-guard, once) — all routed through the exact same commands a
+  player would use, entirely on their own via `advance_time`. This is
+  what turns the world from a sandbox where only the player acts into
+  one where other houses actually pursue their own agendas.
+  `query_known_threats` (new) is how the player learns of a *resolved*
+  plot against them without already knowing its id — an active one
+  stays invisible, matching how a real target only learns of a foiled
+  attempt afterward. `gullet_jace_survives` now gives Aemond Targaryen a
+  real `eliminate_rival` goal against Jacaerys — Fire & Blood's own
+  plot, mechanically real: verified end to end that 60 days of pure
+  `advance_time`, no player commands at all, produces three separate
+  autonomous assassination attempts against the player character.
 
 ## Playing
 

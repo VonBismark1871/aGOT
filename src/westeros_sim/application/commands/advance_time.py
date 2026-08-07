@@ -82,6 +82,7 @@ class AdvanceTimeHandler(CommandHandler[Command]):
         rng = SimulationRNG(tx.campaign_seed)
         intrigue_stream = rng.open_stream("intrigue", world_revision=tx.world_revision)
         espionage_stream = rng.open_stream("espionage", world_revision=tx.world_revision)
+        diplomacy_stream = rng.open_stream("diplomacy", world_revision=tx.world_revision)
 
         for _ in range(total_days):
             current_date = clock.advance(1)
@@ -97,7 +98,9 @@ class AdvanceTimeHandler(CommandHandler[Command]):
                         interruptions.append(note)
                 elif scheduled.type == "strategic_tick":
                     character_ids = scheduled.payload["character_ids"]
-                    tick_events = run_strategic_tick(tx, character_ids)
+                    tick_events = run_strategic_tick(
+                        tx, character_ids, diplomacy_stream=diplomacy_stream
+                    )
                     created_events.extend(tick_events)
                     # the world keeps moving whether or not the player is
                     # watching (§86) — a tick reschedules itself

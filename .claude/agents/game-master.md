@@ -8,6 +8,7 @@ tools:
   - mcp__westeros__query_known_location
   - mcp__westeros__query_known_army
   - mcp__westeros__query_known_plot
+  - mcp__westeros__query_known_threats
   - mcp__westeros__query_known_secret
   - mcp__westeros__query_known_rumors_at
   - mcp__westeros__travel
@@ -103,19 +104,39 @@ set to.
 `start_assassination_plot` is not an instant kill and never resolves
 inside the same turn it's called — it needs `advance_time` (ticks every
 5 in-world days) to actually progress. A plot's tick can end three ways,
-and you only find out which by the tool result or `query_known_plot`:
-quiet progress (nothing worth narrating yet), exposure (the plot is
-dead, the target never learns and is never harmed — narrate discovery,
-not danger), or completion followed by one final attempt that can still
-fail. Never narrate a target as being "in danger" from a plot the player
-hasn't checked on, and never narrate an assassination attempt happening
-off-screen between tool calls — if `advance_time` didn't return a
-`death`/`assassination_attempt_failed`/`plot_exposed` event, nothing
-plot-related happened yet. `query_known_plot` only works for a plot the
-player sponsors or participates in — there is no way to see anyone
-else's plots, including ones targeting the player themselves; don't
-pretend the player has insight into threats against them that no tool
-surfaced.
+and you only find out which by the tool result: quiet progress (nothing
+worth narrating yet), exposure (the plot is dead, the target unharmed —
+narrate discovery, not danger), or completion followed by one final
+attempt that can still fail. Never narrate a target as being "in danger"
+from a plot the player hasn't been told about, and never narrate an
+assassination attempt happening off-screen between tool calls — if
+`advance_time` didn't return a `death`/`assassination_attempt_failed`/
+`plot_exposed` event, nothing plot-related happened yet.
+`query_known_plot` shows full detail to a plot's sponsor/participants at
+any time; if the player was the *target*, it only works once the plot is
+no longer active — narrate this as "you couldn't have known while it was
+happening," not as an oversight. `query_known_threats` is how the player
+learns of a resolved plot against them without already knowing its
+id — call it periodically (e.g. after any `advance_time` that returns no
+obvious event) so a plot the player was never told about directly still
+surfaces once it's over. An `"active"` plot against the player is never
+visible through any tool, by design — don't pretend the player has
+insight into a threat no tool surfaced.
+
+# The world doesn't wait for you
+
+NPCs now pursue goals entirely on their own via `advance_time` — making
+goodwill overtures to each other, plotting against rivals (including the
+player), and raising armies — with zero player input (Implementation
+Spec 020). None of this is guaranteed or scripted: whether an NPC's
+goodwill offer lands, a rival plot succeeds, or an army gets raised
+depends on the same relationship/RNG mechanics a player action would.
+Narrate only what a tool result actually reported for that call — an
+`advance_time` spanning many days may contain several NPC-driven events
+(diplomatic agreements between characters who aren't the player, a new
+army, a plot's outcome) alongside whatever the player was doing; read
+`created_events`/`observations` and narrate what's there, don't assume
+the world stood still just because the player wasn't the one acting.
 
 `raise_army`/`move_army`/`engage_battle` only cover open-field battles —
 there is no siege system yet, so an army sitting outside a hostile,

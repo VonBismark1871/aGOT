@@ -150,11 +150,17 @@ def query_known_army(game: GameSession, army_id: str) -> dict[str, Any]:
 
 
 def query_known_plot(game: GameSession, plot_id: str) -> dict[str, Any]:
-    """A plot's own status/progress/secrecy — but only if the player is
-    its sponsor or one of its participants (§19: `Secret` is separate
-    from `knowledge`, and Claude never gets a list of every plot; this is
-    the one exception, since the player was the one who started it or
-    was recruited into it, not a leak of someone else's secret)."""
+    """A plot's own status/progress/secrecy — visible to its sponsor or
+    participants at any time (§19: `Secret` is separate from `knowledge`,
+    and Claude never gets a list of every plot; this is the one
+    exception, since the player was the one who started it or was
+    recruited into it, not a leak of someone else's secret). The
+    *target* of a plot can also see it, but only once it's no longer
+    `"active"` — an ongoing plot against the player stays hidden (an NPC
+    plotting your death isn't information you'd have), but a resolved
+    one (exposed, succeeded, or failed) is exactly the kind of thing
+    you'd learn about afterward. Use `query_known_threats` to find a
+    resolved plot's id without already knowing it."""
     with Session(game.engine) as session:
         plot = session.get(PlotRow, plot_id)
         if plot is None:
@@ -165,9 +171,14 @@ def query_known_plot(game: GameSession, plot_id: str) -> dict[str, Any]:
                 select(PlotParticipantRow).where(PlotParticipantRow.plot_id == plot_id)
             ).scalars()
         }
-        if game.player_character_id != plot.sponsor_id and (
-            game.player_character_id not in participant_ids
-        ):
+        is_sponsor_or_participant = (
+            game.player_character_id == plot.sponsor_id
+            or game.player_character_id in participant_ids
+        )
+        is_resolved_target = (
+            game.player_character_id == plot.target_id and plot.status != "active"
+        )
+        if not is_sponsor_or_participant and not is_resolved_target:
             raise ValueError(f"unknown plot: {plot_id!r}")
         return {
             "id": plot.id,
@@ -180,6 +191,26 @@ def query_known_plot(game: GameSession, plot_id: str) -> dict[str, Any]:
             "resources": plot.resources,
             "status": plot.status,
         }
+
+
+def query_known_threats(game: GameSession) -> list[dict[str, Any]]:
+    """Every *resolved* plot that targeted the player character — exposed,
+    succeeded, or failed. An `"active"` plot against the player never
+    appears here or anywhere else; there is no way to see a threat still
+    in progress, only ones that have already played out."""
+    with Session(game.engine) as session:
+        stmt = select(PlotRow).where(
+            PlotRow.target_id == game.player_character_id, PlotRow.status != "active"
+        )
+        return [
+            {
+                "id": plot.id,
+                "type": plot.type,
+                "sponsor_id": plot.sponsor_id,
+                "status": plot.status,
+            }
+            for plot in session.execute(stmt).scalars().all()
+        ]
 
 
 def query_known_secret(game: GameSession, secret_id: str) -> dict[str, Any]:

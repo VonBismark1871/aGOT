@@ -4,6 +4,12 @@
 # away by the travel graph (routes.yaml: hull -> driftmark -> dragonstone).
 # The strategic tick (every 3 days, Implementation Spec 014) is what
 # actually acts on this; nothing here executes it directly.
+#
+# Aemond wanting Jacaerys dead is canon (Fire & Blood's own plot) —
+# Implementation Spec 020's eliminate_rival goal type makes it something
+# the simulation actually pursues on its own, not just narrative color.
+# The plot can be exposed, or fail its final attempt, exactly like a
+# player-sponsored one — nothing here guarantees the outcome.
 
 goals:
   - id: goal_addam_reach_dragonstone
@@ -12,3 +18,10 @@ goals:
     target_id: dragonstone
     priority: 0.7
     utility: 0.6
+
+  - id: goal_aemond_eliminate_jacaerys
+    character_id: aemond_targaryen
+    type: eliminate_rival
+    target_id: jacaerys_velaryon
+    priority: 0.6
+    utility: 0.7
