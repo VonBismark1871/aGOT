@@ -1,0 +1,44 @@
+"""The `characters` / `character_state` tables: the identity/mutable-state
+split from docs/architecture.md §9.
+
+`CharacterRow` carries what doesn't change once a character exists;
+`CharacterStateRow` carries what a command can change. Fields belonging to
+later systems (titles, wealth, allegiance, injuries — §9) are added by the
+specs that own those systems (013 diplomacy, 015 economy, 016 military)
+rather than guessed at here.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column
+
+from westeros_sim.persistence.models.base import Base
+
+
+class CharacterRow(Base):
+    __tablename__ = "characters"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    sex: Mapped[str]
+    birth_year: Mapped[int | None] = mapped_column(default=None)
+    birth_moon: Mapped[int | None] = mapped_column(default=None)
+    birth_day: Mapped[int | None] = mapped_column(default=None)
+
+
+class CharacterStateRow(Base):
+    __tablename__ = "character_state"
+
+    character_id: Mapped[str] = mapped_column(
+        ForeignKey("characters.id"), primary_key=True
+    )
+    alive: Mapped[bool] = mapped_column(default=True)
+    location_id: Mapped[str | None] = mapped_column(
+        ForeignKey("locations.id"), default=None
+    )
+    health: Mapped[float] = mapped_column(default=1.0)
+    """0.0 (dead/incapacitated) to 1.0 (unhurt). Wounds/diseases as their
+    own tracked entities are a later system."""
+    current_activity: Mapped[str | None] = mapped_column(default=None)
+    """Free-text placeholder until `Activity` (§24) lands in Spec 006."""

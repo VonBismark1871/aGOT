@@ -1,0 +1,57 @@
+"""The invariant checker (docs/architecture.md §69-§70).
+
+Run inside `SqlAlchemyWorldTransaction.commit` before the transaction is
+allowed to land: if it returns any violations, the transaction is rolled
+back and `InvariantViolationError` is raised instead of committing. Some
+of these are also enforced structurally by foreign keys; the checks here
+exist for invariants a `CHECK`/`FOREIGN KEY` constraint can't express, and
+to fail loudly with a readable message when they would be violated.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from westeros_sim.persistence.models.campaign import CampaignRow
+from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
+from westeros_sim.persistence.models.events import EventRow
+
+
+def check_invariants(session: Session) -> list[str]:
+    """Return every violated invariant as a human-readable string.
+    An empty list means the world is consistent."""
+    violations: list[str] = []
+    violations.extend(_check_world_revision(session))
+    violations.extend(_check_alive_characters_have_location(session))
+    violations.extend(_check_event_actors_exist(session))
+    return violations
+
+
+def _check_world_revision(session: Session) -> list[str]:
+    campaign = session.execute(select(CampaignRow)).scalar_one()
+    if campaign.world_revision < 0:
+        return [f"campaign world_revision is negative: {campaign.world_revision}"]
+    return []
+
+
+def _check_alive_characters_have_location(session: Session) -> list[str]:
+    violations = []
+    for state in session.execute(select(CharacterStateRow)).scalars():
+        if state.alive and state.location_id is None:
+            violations.append(
+                f"character {state.character_id} is alive but has no location"
+            )
+    return violations
+
+
+def _check_event_actors_exist(session: Session) -> list[str]:
+    known_ids = set(session.execute(select(CharacterRow.id)).scalars().all())
+    violations = []
+    for event in session.execute(select(EventRow)).scalars():
+        for actor_id in event.actor_ids:
+            if actor_id not in known_ids:
+                violations.append(
+                    f"event {event.id} references unknown actor {actor_id!r}"
+                )
+    return violations

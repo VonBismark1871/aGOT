@@ -12,11 +12,17 @@ that must never be violated are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Status
 
-This repository currently implements **Implementation Spec 001 — Project
-Skeleton**: package layout, tooling, and the core interfaces (`Command`,
-`CommandHandler`, `Query`, `WorldTransaction`, `Event`, `WorldClock`). No
-gameplay yet — see `docs/architecture.md` §95 for the spec sequence that
-builds on top of this.
+Implemented so far (see `docs/architecture.md` §95 for the full spec
+sequence):
+
+- **Spec 001 — Project Skeleton**: package layout, tooling, core
+  interfaces (`Command`, `CommandHandler`, `Query`, `WorldTransaction`,
+  `Event`, `WorldClock`).
+- **Spec 002 — Campaign Database**: SQLAlchemy models, the concrete
+  `SqlAlchemyWorldTransaction`, the invariant checker, and Alembic
+  migrations.
+
+No gameplay yet.
 
 ## Development
 
@@ -25,4 +31,10 @@ uv sync
 uv run pytest
 uv run ruff check .
 uv run westeros version
+
+# apply migrations to a campaign.sqlite in the current directory
+uv run alembic upgrade head
+
+# ...or point at a specific file
+WESTEROS_DATABASE_URL="sqlite:///./my-campaign.sqlite" uv run alembic upgrade head
 ```

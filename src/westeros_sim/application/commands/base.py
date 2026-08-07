@@ -59,7 +59,9 @@ class CommandResult(pydantic.BaseModel):
     costs: Mapping[str, Any] = pydantic.Field(default_factory=dict)
     created_events: Sequence[Event] = ()
     interruptions: Sequence[str] = ()
-    world_revision: int
+    world_revision: int = 0
+    """Filled in by `execute_command` after commit — handlers should leave
+    this at the default; the pre-commit value isn't known yet."""
 
 
 class CommandHandler[TCommand: Command](ABC):
@@ -92,9 +94,10 @@ def execute_command[TCommand: Command](
 
     try:
         result = handler.handle(command, tx)
+        tx.record_command(command)
     except Exception:
         tx.rollback()
         raise
 
-    tx.commit()
-    return result
+    new_revision = tx.commit()
+    return result.model_copy(update={"world_revision": new_revision})

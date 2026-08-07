@@ -7,7 +7,7 @@ from westeros_sim.application.commands.base import (
     CommandResult,
     execute_command,
 )
-from westeros_sim.domain.errors import RevisionConflictError
+from westeros_sim.domain.errors import DuplicateCommandError, RevisionConflictError
 from westeros_sim.domain.events import Event
 from westeros_sim.domain.time import GameDate
 
@@ -22,7 +22,7 @@ class _NoopHandler(CommandHandler[Command]):
                 actor_ids=(command.actor_id,),
             )
         )
-        return CommandResult(status="success", world_revision=tx.world_revision + 1)
+        return CommandResult(status="success")
 
 
 class _ExplodingHandler(CommandHandler[Command]):
@@ -58,6 +58,19 @@ def test_execute_command_commits_on_success() -> None:
     assert tx.committed is True
     assert tx.rolled_back is False
     assert tx.world_revision == 1943
+    assert result.world_revision == 1943
+
+
+def test_execute_command_rejects_replayed_idempotency_key() -> None:
+    seen: set[str] = set()
+    tx1 = InMemoryWorldTransaction(world_revision=1, committed_idempotency_keys=seen)
+    execute_command(_command(idempotency_key="idem_dupe"), _NoopHandler(), tx1)
+
+    tx2 = InMemoryWorldTransaction(world_revision=2, committed_idempotency_keys=seen)
+    with pytest.raises(DuplicateCommandError):
+        execute_command(_command(idempotency_key="idem_dupe"), _NoopHandler(), tx2)
+    assert tx2.rolled_back is True
+    assert tx2.committed is False
 
 
 def test_execute_command_rolls_back_on_handler_exception() -> None:

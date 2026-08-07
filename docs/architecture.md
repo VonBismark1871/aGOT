@@ -3626,9 +3626,17 @@ NPC:
 
 ## Implementation status
 
-This repository currently implements **Implementation Spec 001 — Project
-Skeleton** (§95): the package layout, tooling, and the core architectural
-interfaces (`Command`, `CommandHandler`, `Query`, `WorldTransaction`,
-`Event`, `WorldClock`) with no gameplay logic yet. Specs 002+ build the
-campaign database, RNG, lore compiler, scenario system, and MCP server on
-top of this skeleton, in the order listed in §95.
+This repository currently implements, in order:
+
+- **Implementation Spec 001 — Project Skeleton** (§95): package layout,
+  tooling, and the core architectural interfaces (`Command`,
+  `CommandHandler`, `Query`, `WorldTransaction`, `Event`, `WorldClock`).
+- **Implementation Spec 002 — Campaign Database** (§95): SQLAlchemy models
+  for `campaign` (header + world clock + world revision), `characters` /
+  `character_state`, `locations`, `events`, and `command_log`; the
+  concrete `SqlAlchemyWorldTransaction`; the invariant checker (§69-§70);
+  and Alembic migrations under `migrations/`.
+
+No gameplay logic yet — Specs 003+ build RNG, the lore compiler, the
+scenario system, movement/time, and the MCP server on top of this
+foundation, in the order listed in §95.
