@@ -3674,6 +3674,19 @@ This repository currently implements, in order:
   gameplay: `westeros campaign new gullet_jace_survives` produces a world
   Jacaerys can actually travel across.
 
-No gameplay logic yet beyond movement — Specs 007+ build the MCP server
-and everything after it on top of this foundation, in the order listed in
-§95.
+- **Implementation Spec 007 — MCP Server** (§95): `mcp.server.build_server`
+  registers exactly the first toolset named in §82 —
+  `observe_current_scene`, `get_player_status`, `query_known_character`,
+  `query_known_location`, `travel`, `advance_time` — each tool a thin
+  wrapper: queries call `mcp.queries` (never opens a `WorldTransaction`),
+  writes call `mcp.commands`, which builds a `Command` envelope
+  (`command_id`/`idempotency_key` generated server-side, never supplied
+  by the caller) and runs it through `execute_command`. No tool touches
+  SQL directly. `westeros mcp serve --campaign ... --player ...` runs it
+  over stdio. **Known gap:** `query_known_*` isn't knowledge-filtered yet
+  (that's Spec 011) — until then it's `query_world_truth` by another
+  name; don't build player-facing secrecy on top of it.
+
+No gameplay logic yet beyond movement — Specs 008+ build the Claude play
+profile and everything after it on top of this foundation, in the order
+listed in §95.

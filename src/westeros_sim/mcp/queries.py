@@ -1,0 +1,133 @@
+"""Read-only MCP query tools (docs/architecture.md §39, §82).
+
+None of these open a `WorldTransaction` or write anything — that's the
+structural guarantee that a query tool cannot mutate state (CLAUDE.md
+rule 2). They return plain JSON-safe dicts, not ORM rows.
+
+**Known limitation (until Implementation Spec 011):** "known" in
+`query_known_character`/`query_known_location` is aspirational right now
+— these return full campaign state, not state filtered by what the
+querying character actually knows (§14, §39). Spec 011 is what makes
+"known" mean something; until then, treat every query tool here as
+`query_world_truth` in disguise and do not build player-facing secrecy
+on top of it.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from westeros_sim.mcp.context import GameSession
+from westeros_sim.persistence.models.activities import ActivityRow
+from westeros_sim.persistence.models.campaign import CampaignRow
+from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
+from westeros_sim.persistence.models.locations import LocationRow
+from westeros_sim.persistence.repositories.characters import get_character, get_character_state
+from westeros_sim.persistence.repositories.locations import get_location
+
+
+def observe_current_scene(game: GameSession) -> dict[str, Any]:
+    """The in-game date, the player's location, and who else is there."""
+    with Session(game.engine) as session:
+        campaign = session.execute(select(CampaignRow)).scalar_one()
+        player_state = _require_character_state(session, game.player_character_id)
+
+        location = None
+        others = []
+        if player_state.location_id is not None:
+            location_row = get_location(session, player_state.location_id)
+            location = _location_dict(location_row) if location_row else None
+            others = _characters_at(
+                session, player_state.location_id, exclude=game.player_character_id
+            )
+
+        return {
+            "date": {
+                "year": campaign.clock_year,
+                "moon": campaign.clock_moon,
+                "day": campaign.clock_day,
+            },
+            "location": location,
+            "characters_present": others,
+        }
+
+
+def get_player_status(game: GameSession) -> dict[str, Any]:
+    """The player character's own alive/location/health/activity."""
+    with Session(game.engine) as session:
+        character = get_character(session, game.player_character_id)
+        state = _require_character_state(session, game.player_character_id)
+        activity = None
+        if state.current_activity is not None:
+            activity_row = session.get(ActivityRow, state.current_activity)
+            if activity_row is not None:
+                activity = {
+                    "type": activity_row.type,
+                    "destination_id": activity_row.destination_location_id,
+                    "status": activity_row.status,
+                }
+        return {
+            "character_id": game.player_character_id,
+            "name": character.name if character else game.player_character_id,
+            "alive": state.alive,
+            "location_id": state.location_id,
+            "health": state.health,
+            "activity": activity,
+        }
+
+
+def query_known_character(game: GameSession, character_id: str) -> dict[str, Any]:
+    with Session(game.engine) as session:
+        character = get_character(session, character_id)
+        if character is None:
+            raise ValueError(f"unknown character: {character_id!r}")
+        state = get_character_state(session, character_id)
+        return {
+            "id": character.id,
+            "name": character.name,
+            "sex": character.sex,
+            "alive": state.alive if state else None,
+            "location_id": state.location_id if state else None,
+            "health": state.health if state else None,
+        }
+
+
+def query_known_location(game: GameSession, location_id: str) -> dict[str, Any]:
+    with Session(game.engine) as session:
+        location = get_location(session, location_id)
+        if location is None:
+            raise ValueError(f"unknown location: {location_id!r}")
+        return _location_dict(location)
+
+
+def _require_character_state(session: Session, character_id: str) -> CharacterStateRow:
+    state = get_character_state(session, character_id)
+    if state is None:
+        raise ValueError(f"{character_id!r} has no campaign state (not in play)")
+    return state
+
+
+def _location_dict(location: LocationRow) -> dict[str, Any]:
+    return {
+        "id": location.id,
+        "name": location.name,
+        "type": location.type,
+        "region": location.region,
+    }
+
+
+def _characters_at(session: Session, location_id: str, *, exclude: str) -> list[dict[str, Any]]:
+    stmt = (
+        select(CharacterRow, CharacterStateRow)
+        .join(CharacterStateRow, CharacterStateRow.character_id == CharacterRow.id)
+        .where(CharacterStateRow.location_id == location_id, CharacterStateRow.alive.is_(True))
+    )
+    results = []
+    for character, _state in session.execute(stmt).all():
+        if character.id == exclude:
+            continue
+        results.append({"id": character.id, "name": character.name})
+    return results

@@ -29,11 +29,13 @@ sequence):
   bootstraps a playable starting campaign
   (`uv run westeros campaign new gullet_jace_survives -o campaign.sqlite`).
 - **Spec 006 — Movement and Time**: `travel` + `advance_time` commands —
-  routes, activities, and the scheduler. First spec with actual gameplay.
+  routes, activities, and the scheduler.
+- **Spec 007 — MCP Server**: `observe_current_scene`, `get_player_status`,
+  `query_known_character`, `query_known_location`, `travel`,
+  `advance_time` served over stdio (`uv run westeros mcp serve`).
 
-No CLI/MCP surface for gameplay commands yet (that's Spec 007) — travel
-and advance_time are exercised directly against the application layer;
-see `tests/integration/test_travel.py`.
+No Claude Code wiring yet (`.claude/agents/game-master.md`,
+`scripts/play`) — that's Spec 008.
 
 ## Development
 
@@ -54,4 +56,7 @@ uv run westeros lore compile
 
 # bootstrap a new campaign from the gullet_jace_survives scenario
 uv run westeros campaign new gullet_jace_survives -o campaign.sqlite
+
+# run the game-master MCP server over stdio
+uv run westeros mcp serve --campaign campaign.sqlite --player jacaerys_velaryon
 ```

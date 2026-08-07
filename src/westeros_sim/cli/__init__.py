@@ -14,6 +14,7 @@ import typer
 from westeros_sim import __version__
 from westeros_sim.cli import campaign as campaign_cli
 from westeros_sim.cli import lore as lore_cli
+from westeros_sim.cli import mcp as mcp_cli
 
 app = typer.Typer(
     name="westeros",
@@ -22,6 +23,7 @@ app = typer.Typer(
 )
 app.add_typer(lore_cli.app)
 app.add_typer(campaign_cli.app)
+app.add_typer(mcp_cli.app)
 
 
 @app.callback()

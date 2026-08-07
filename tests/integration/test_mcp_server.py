@@ -1,0 +1,108 @@
+"""Implementation Spec 007: the MCP server's tools, called the same way
+Claude Code would — through `MCPServer.call_tool`, not by importing the
+underlying functions directly, so this also proves each tool is actually
+registered with the right name and signature.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from pathlib import Path
+
+import pytest
+from mcp.server.mcpserver.exceptions import ToolError
+from sqlalchemy.orm import Session
+
+from westeros_sim.lore.compiler import compile_lore
+from westeros_sim.mcp.context import GameSession
+from westeros_sim.mcp.server import build_server
+from westeros_sim.persistence.engine import create_campaign_engine
+from westeros_sim.persistence.models.routes import RouteRow
+from westeros_sim.scenarios.loader import bootstrap_campaign_from_scenario
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+LORE_SRC = REPO_ROOT / "data" / "lore_src"
+SCENARIO_DIR = REPO_ROOT / "data" / "scenarios" / "gullet_jace_survives"
+
+
+@pytest.fixture
+def game(tmp_path) -> GameSession:
+    lore_path = tmp_path / "lore.sqlite"
+    compile_lore(LORE_SRC, lore_path)
+
+    campaign_path = tmp_path / "campaign.sqlite"
+    engine = create_campaign_engine(campaign_path)
+    bootstrap_campaign_from_scenario(SCENARIO_DIR, lore_path, engine)
+    return GameSession(engine=engine, player_character_id="jacaerys_velaryon")
+
+
+def _call(game: GameSession, tool: str, **arguments) -> dict:
+    server = build_server(game)
+    result = asyncio.run(server.call_tool(tool, arguments))
+    assert result.is_error is not True, result
+    return json.loads(result.content[0].text)
+
+
+def test_observe_current_scene_reports_date_and_location(game: GameSession) -> None:
+    scene = _call(game, "observe_current_scene")
+    assert scene["date"] == {"year": 130, "moon": 1, "day": 6}
+    assert scene["location"]["id"] == "dragonstone"
+    present_ids = {c["id"] for c in scene["characters_present"]}
+    assert "corlys_velaryon" in present_ids
+    assert "jacaerys_velaryon" not in present_ids  # the player isn't "present" to themself
+
+
+def test_get_player_status_reports_the_player(game: GameSession) -> None:
+    status = _call(game, "get_player_status")
+    assert status["character_id"] == "jacaerys_velaryon"
+    assert status["alive"] is True
+    assert status["location_id"] == "dragonstone"
+    assert status["activity"] is None
+
+
+def test_query_known_character_returns_requested_character(game: GameSession) -> None:
+    corlys = _call(game, "query_known_character", character_id="corlys_velaryon")
+    assert corlys["name"] == "Corlys Velaryon"
+    assert corlys["alive"] is True
+
+
+def test_query_known_character_rejects_unknown_id(game: GameSession) -> None:
+    server = build_server(game)
+    with pytest.raises(ToolError):
+        asyncio.run(server.call_tool("query_known_character", {"character_id": "nobody"}))
+
+
+def test_query_known_location_returns_requested_location(game: GameSession) -> None:
+    location = _call(game, "query_known_location", location_id="driftmark")
+    assert location["name"] == "Driftmark"
+    assert location["type"] == "castle"
+
+
+def test_travel_and_advance_time_move_the_player(game: GameSession) -> None:
+    travel_result = _call(game, "travel", destination_id="driftmark", mode="dragon")
+    assert travel_result["status"] == "success"
+
+    status = _call(game, "get_player_status")
+    assert status["location_id"] == "dragonstone"  # hasn't arrived yet
+    assert status["activity"]["destination_id"] == "driftmark"
+
+    advance_result = _call(game, "advance_time", until_interruption=True)
+    assert advance_result["status"] == "success"
+    assert advance_result["elapsed_days"] >= 1
+
+    status = _call(game, "get_player_status")
+    assert status["location_id"] == "driftmark"
+    assert status["activity"] is None
+
+
+def test_travel_to_unreachable_destination_surfaces_as_tool_error(game: GameSession) -> None:
+    with Session(game.engine) as session:
+        # remove every route so nothing is reachable
+        for row in session.query(RouteRow).all():
+            session.delete(row)
+        session.commit()
+
+    server = build_server(game)
+    with pytest.raises(ToolError):
+        asyncio.run(server.call_tool("travel", {"destination_id": "kings_landing"}))
