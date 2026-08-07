@@ -14,12 +14,13 @@ a multi-day request still fires on the right day, not all at once at the
 end.
 
 Also processes `"strategic_tick"` events (Implementation Spec 014),
-`"monthly_upkeep"` events (Spec 015), and `"army_arrival"` events (Spec
-016), rescheduling the self-sustaining ticks so the world keeps evolving
-whether or not the player is watching (§86). An army's arrival *does*
-count as an `until_interruption` stop, same as a character's — it's
-exactly as much "something the player asked to see" as their own travel
-arrival.
+`"monthly_upkeep"` events (Spec 015), `"army_arrival"` events (Spec
+016), and `"plot_tick"` events (Spec 018), rescheduling the
+self-sustaining ticks so the world keeps evolving whether or not the
+player is watching (§86). An army's arrival, a plot's exposure, and a
+plot's resolution (success or failure) all count as `until_interruption`
+stops, same as a character's travel arrival — each is exactly as much
+"something the player asked to see."
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ import uuid
 from sqlalchemy.orm import Session
 
 from westeros_sim.application.commands.base import Command, CommandHandler, CommandResult
+from westeros_sim.application.services.intrigue import get_plot
 from westeros_sim.application.services.military import complete_army_arrival
 from westeros_sim.domain.errors import PreconditionError
 from westeros_sim.domain.events import Event
@@ -38,6 +40,8 @@ from westeros_sim.persistence.models.activities import ActivityRow
 from westeros_sim.persistence.models.characters import CharacterStateRow
 from westeros_sim.persistence.models.scheduled_events import ScheduledEventRow
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
+from westeros_sim.simulation.intrigue import run_plot_tick, schedule_next_plot_tick
+from westeros_sim.simulation.rng import SimulationRNG
 from westeros_sim.simulation.scheduler import pop_due_events
 from westeros_sim.simulation.ticks import run_strategic_tick, schedule_next_strategic_tick
 from westeros_sim.simulation.upkeep import run_monthly_upkeep, schedule_next_monthly_upkeep
@@ -72,6 +76,9 @@ class AdvanceTimeHandler(CommandHandler[Command]):
         interruptions: list[str] = []
         observations: list[str] = []
         elapsed_days = 0
+
+        rng = SimulationRNG(tx.campaign_seed)
+        intrigue_stream = rng.open_stream("intrigue", world_revision=tx.world_revision)
 
         for _ in range(total_days):
             current_date = clock.advance(1)
@@ -115,6 +122,24 @@ class AdvanceTimeHandler(CommandHandler[Command]):
                     observations.append(note)
                     if until_interruption:
                         interruptions.append(note)
+                elif scheduled.type == "plot_tick":
+                    plot_id = scheduled.payload["plot_id"]
+                    plot_events = run_plot_tick(
+                        tx,
+                        plot_id,
+                        exposure_roll=intrigue_stream.uniform(0.0, 1.0),
+                        assassination_roll=intrigue_stream.uniform(0.0, 1.0),
+                        occurred_on=current_date,
+                    )
+                    created_events.extend(plot_events)
+                    if plot_events:
+                        note = f"Something shifts around plot {plot_id}."
+                        observations.append(note)
+                        if until_interruption:
+                            interruptions.append(note)
+                    plot = get_plot(tx, plot_id)
+                    if plot is not None and plot.status == "active":
+                        schedule_next_plot_tick(session, after=current_date, plot_id=plot_id)
                 else:  # pragma: no cover - no other scheduled event types exist yet
                     raise PreconditionError(f"unknown scheduled event type {scheduled.type!r}")
 

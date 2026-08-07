@@ -29,6 +29,7 @@ from westeros_sim.mcp.context import GameSession
 from westeros_sim.persistence.models.activities import ActivityRow
 from westeros_sim.persistence.models.campaign import CampaignRow
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
+from westeros_sim.persistence.models.intrigue import PlotParticipantRow, PlotRow
 from westeros_sim.persistence.models.locations import LocationRow
 from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.repositories.characters import get_character, get_character_state
@@ -140,6 +141,39 @@ def query_known_army(game: GameSession, army_id: str) -> dict[str, Any]:
         if army is None:
             raise ValueError(f"unknown army: {army_id!r}")
         return _army_dict(army)
+
+
+def query_known_plot(game: GameSession, plot_id: str) -> dict[str, Any]:
+    """A plot's own status/progress/secrecy — but only if the player is
+    its sponsor or one of its participants (§19: `Secret` is separate
+    from `knowledge`, and Claude never gets a list of every plot; this is
+    the one exception, since the player was the one who started it or
+    was recruited into it, not a leak of someone else's secret)."""
+    with Session(game.engine) as session:
+        plot = session.get(PlotRow, plot_id)
+        if plot is None:
+            raise ValueError(f"unknown plot: {plot_id!r}")
+        participant_ids = {
+            row.character_id
+            for row in session.execute(
+                select(PlotParticipantRow).where(PlotParticipantRow.plot_id == plot_id)
+            ).scalars()
+        }
+        if game.player_character_id != plot.sponsor_id and (
+            game.player_character_id not in participant_ids
+        ):
+            raise ValueError(f"unknown plot: {plot_id!r}")
+        return {
+            "id": plot.id,
+            "type": plot.type,
+            "sponsor_id": plot.sponsor_id,
+            "target_id": plot.target_id,
+            "participant_ids": sorted(participant_ids),
+            "secrecy": plot.secrecy,
+            "progress": plot.progress,
+            "resources": plot.resources,
+            "status": plot.status,
+        }
 
 
 def _require_character_state(session: Session, character_id: str) -> CharacterStateRow:

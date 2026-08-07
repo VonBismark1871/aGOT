@@ -62,6 +62,14 @@ def build_server(game: GameSession) -> MCPServer:
         return queries.query_known_army(game, army_id)
 
     @server.tool()
+    def query_known_plot(plot_id: str) -> dict:
+        """Check on a plot you sponsored or are participating in: its
+        status, progress, secrecy, and resources committed. You cannot
+        look up a plot you have no part in — there is no way to see
+        someone else's secret plots."""
+        return queries.query_known_plot(game, plot_id)
+
+    @server.tool()
     def travel(destination_id: str, mode: str | None = None) -> dict:
         """Set out for another location. Starts a journey; the player
         arrives when enough time has passed — call advance_time to let it
@@ -180,6 +188,25 @@ def build_server(game: GameSession) -> MCPServer:
             defender_army_id,
             attacker_dragon_id=attacker_dragon_id,
             defender_dragon_id=defender_dragon_id,
+        )
+
+    @server.tool()
+    def start_assassination_plot(
+        plot_id: str,
+        target_id: str,
+        participant_ids: list[str] | None = None,
+        resources: float = 0.0,
+    ) -> dict:
+        """Begin a plot against another character's life — not an
+        instant kill. The plot needs time to develop (advance_time to let
+        it tick forward): each tick it either gets exposed (and stops
+        there, the target unharmed) or makes progress; once fully
+        developed, one final attempt is made that can still fail. More
+        participant_ids means more conspirators but lower secrecy.
+        resources (gold, spent immediately from your house's treasury)
+        is optional. Use query_known_plot to check on it."""
+        return commands.start_assassination_plot(
+            game, plot_id, target_id, participant_ids=participant_ids, resources=resources
         )
 
     return server

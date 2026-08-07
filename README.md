@@ -87,6 +87,14 @@ sequence):
   acceptance. `land`, `secret_clause`, and `prisoner_exchange` stay
   documented gaps (no territory system, no Intrigue secrecy, no battle
   captures yet).
+- **Spec 018 — Intrigue**: `start_assassination_plot` — not
+  `kill_character`, which stays a forbidden-to-AI domain function per
+  CLAUDE.md rule 3/§41, reached only from a plot that actually succeeds.
+  A plot ticks every 5 days via `advance_time`: each tick either exposes
+  it (target never learns, never harmed) or advances progress; reaching
+  full progress only means one final attempt is made, which can still
+  fail. `query_known_plot` only answers for a plot the player sponsors
+  or participates in — there's no way to see anyone else's plots.
 
 ## Playing
 

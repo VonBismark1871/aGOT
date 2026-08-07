@@ -227,3 +227,38 @@ def test_query_known_army_rejects_unknown_id(game: GameSession) -> None:
     server = build_server(game)
     with pytest.raises(ToolError):
         asyncio.run(server.call_tool("query_known_army", {"army_id": "nobody"}))
+
+
+def test_start_assassination_plot_is_callable_through_the_mcp_tool(game: GameSession) -> None:
+    result = _call(
+        game, "start_assassination_plot", plot_id="test_plot_1", target_id="aemond_targaryen"
+    )
+    assert result["status"] == "success"
+
+    plot = _call(game, "query_known_plot", plot_id="test_plot_1")
+    assert plot["sponsor_id"] == "jacaerys_velaryon"
+    assert plot["target_id"] == "aemond_targaryen"
+    assert plot["status"] == "active"
+
+
+def test_query_known_plot_rejects_a_plot_the_player_has_no_part_in(game: GameSession) -> None:
+    _call(game, "start_assassination_plot", plot_id="test_plot_1", target_id="aemond_targaryen")
+
+    with Session(game.engine) as session:
+        from westeros_sim.persistence.models.intrigue import PlotRow
+
+        plot = session.get(PlotRow, "test_plot_1")
+        plot.sponsor_id = "corlys_velaryon"  # pretend someone else sponsored it
+        session.commit()
+
+    server = build_server(game)
+    with pytest.raises(ToolError):
+        asyncio.run(server.call_tool("query_known_plot", {"plot_id": "test_plot_1"}))
+
+
+def test_advance_time_eventually_resolves_a_plot_through_mcp_tools(game: GameSession) -> None:
+    _call(game, "start_assassination_plot", plot_id="test_plot_1", target_id="aemond_targaryen")
+    _call(game, "advance_time", days=60)
+
+    plot = _call(game, "query_known_plot", plot_id="test_plot_1")
+    assert plot["status"] != "active"

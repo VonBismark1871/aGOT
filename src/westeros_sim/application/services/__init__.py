@@ -16,9 +16,12 @@ transfer_title`, `marriages.create_marriage`/`create_betrothal`, and
 `hostages.send_hostage` are the only way `title_holders`/`marriages`/
 `character_state.held_by_house_id` change (Spec 017) — all three are
 CLAUDE.md rule 3's named examples of domain functions the AI must never
-call directly.
+call directly. `characters.kill_character` (Spec 018) is another —
+§41 lists `kill_character()` by name — reached only from a completed,
+successful assassination plot (`simulation.intrigue.run_plot_tick`).
 """
 
+from westeros_sim.application.services.characters import kill_character
 from westeros_sim.application.services.economy import (
     check_solvency,
     deposit,
@@ -77,6 +80,7 @@ __all__ = [
     "get_relationship_history",
     "get_title_holder",
     "get_treasury",
+    "kill_character",
     "list_armies_at_location",
     "list_memories",
     "load_dragon",

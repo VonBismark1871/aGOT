@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from westeros_sim.application.commands.advance_time import AdvanceTimeHandler
 from westeros_sim.application.commands.base import Command, execute_command
 from westeros_sim.application.commands.diplomacy import MakeDiplomaticOfferHandler
+from westeros_sim.application.commands.intrigue import StartAssassinationPlotHandler
 from westeros_sim.application.commands.military import (
     EngageBattleHandler,
     MoveArmyHandler,
@@ -187,4 +188,30 @@ def engage_battle(
     with Session(game.engine) as session:
         tx = SqlAlchemyWorldTransaction(session)
         result = execute_command(command, EngageBattleHandler(), tx)
+    return result.model_dump(mode="json")
+
+
+def start_assassination_plot(
+    game: GameSession,
+    plot_id: str,
+    target_id: str,
+    *,
+    participant_ids: list[str] | None = None,
+    resources: float = 0.0,
+) -> dict[str, Any]:
+    command = Command(
+        command_id=f"cmd_{uuid.uuid4().hex}",
+        type="start_assassination_plot",
+        actor_id=game.player_character_id,
+        idempotency_key=f"idem_{uuid.uuid4().hex}",
+        payload={
+            "plot_id": plot_id,
+            "target_id": target_id,
+            "participant_ids": participant_ids or [],
+            "resources": resources,
+        },
+    )
+    with Session(game.engine) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(command, StartAssassinationPlotHandler(), tx)
     return result.model_dump(mode="json")

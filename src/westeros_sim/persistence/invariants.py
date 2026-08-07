@@ -21,6 +21,7 @@ from westeros_sim.persistence.models.dragons import DragonStateRow
 from westeros_sim.persistence.models.events import EventRow
 from westeros_sim.persistence.models.goals import GoalRow
 from westeros_sim.persistence.models.houses import HouseTreasuryRow
+from westeros_sim.persistence.models.intrigue import PlotRow
 from westeros_sim.persistence.models.knowledge import BeliefRow
 from westeros_sim.persistence.models.marriages import MarriageRow
 from westeros_sim.persistence.models.memory import MemoryRow
@@ -47,6 +48,7 @@ def check_invariants(session: Session) -> list[str]:
     violations.extend(_check_alive_dragons_have_location(session))
     violations.extend(_check_dragon_state_values_in_range(session))
     violations.extend(_check_marriages_are_well_formed(session))
+    violations.extend(_check_plot_values_in_range(session))
     return violations
 
 
@@ -198,6 +200,22 @@ def _check_marriages_are_well_formed(session: Session) -> list[str]:
             if spouse_id in married_to and married_to[spouse_id] != marriage.id:
                 violations.append(f"character {spouse_id} is married in more than one union")
             married_to[spouse_id] = marriage.id
+    return violations
+
+
+def _check_plot_values_in_range(session: Session) -> list[str]:
+    violations = []
+    for plot in session.execute(select(PlotRow)).scalars():
+        for field_name in ("secrecy", "progress"):
+            value = getattr(plot, field_name)
+            if not 0.0 <= value <= 1.0:
+                violations.append(f"plot {plot.id} {field_name}={value} is outside [0.0, 1.0]")
+        if plot.resources < 0:
+            violations.append(f"plot {plot.id} resources={plot.resources} is negative")
+        if plot.status not in ("active", "exposed", "succeeded", "failed"):
+            violations.append(f"plot {plot.id} has unknown status {plot.status!r}")
+        if plot.sponsor_id == plot.target_id:
+            violations.append(f"plot {plot.id} has the same character as sponsor and target")
     return violations
 
 

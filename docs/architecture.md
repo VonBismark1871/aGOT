@@ -3925,3 +3925,36 @@ freedom, not just the MVP loop.
   against the real scenario: granting `prince_of_dragonstone` to Corlys
   and betrothing Jacaerys to Baela both actually move the title and
   create the marriage row, through the registered MCP tool.
+
+- **Implementation Spec 018 — Intrigue** (§37): the player never calls
+  `kill_character` — they call `start_assassination_plot`, and a `Plot`
+  appears (`domain/intrigue/model.py`): `sponsor_id`, `target_id`,
+  `participant_ids`, `secrecy` (more conspirators, less secrecy —
+  `initial_secrecy`), `progress`, `resources`, `status`. Advancing a plot
+  is `simulation/intrigue.py`'s `run_plot_tick`, dispatched from
+  `advance_time`'s new `"plot_tick"` branch every `PLOT_TICK_INTERVAL_
+  DAYS` (5) — the same self-rescheduling shape as the strategic tick and
+  monthly upkeep (§86), except a plot's reschedule is conditional: only
+  while `status` stays `"active"`. Each tick checks exposure *before*
+  progress (`domain/intrigue/advance.py`'s `advance_plot` — a plot about
+  to succeed can still be caught); reaching full progress only means the
+  plot is *ready* for a final attempt, not that it succeeds —
+  `domain/intrigue/resolution.py`'s `resolve_assassination_attempt` is a
+  separate roll, "Убийство является возможным финалом цепочки" (§37)
+  taken literally. `application/services/characters.py`'s
+  `kill_character` is §41's own named example of an AI-forbidden domain
+  function, made real for the first time — reached only from a
+  succeeded plot's tick. `resources` (gold committed at plot start) is
+  checked for solvency and actually spent from the sponsor's treasury
+  before the plot exists, same pattern gold's diplomacy check set.
+  `query_known_plot` only answers for a plot the player sponsors or
+  participates in (§19: `Secret` stays separate from `knowledge`, Claude
+  never gets a list of every plot) — asking about anyone else's plot
+  raises the same "unknown plot" error as a plot that doesn't exist, so
+  the error itself doesn't leak whether one's underway. Verified end to
+  end against the real scenario: a plot against Aemond Targaryen,
+  sponsored by Jacaerys with one named conspirator, actually kills him
+  (`character_state.alive` flips to `False`) after enough ticks, through
+  the registered MCP tools, interleaved correctly with the existing
+  strategic tick and monthly upkeep firing in the same `advance_time`
+  call.
