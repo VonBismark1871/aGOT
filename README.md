@@ -25,6 +25,9 @@ sequence):
   with named, revision-scoped streams.
 - **Spec 004 — Lore Compiler**: `data/lore_src/` YAML → `lore.sqlite`,
   seeded with the vertical-slice roster (`uv run westeros lore compile`).
+- **Spec 005 — Scenario System**: `data/scenarios/gullet_jace_survives`
+  bootstraps a playable starting campaign
+  (`uv run westeros campaign new gullet_jace_survives -o campaign.sqlite`).
 
 No gameplay yet.
 
@@ -44,4 +47,7 @@ WESTEROS_DATABASE_URL="sqlite:///./my-campaign.sqlite" uv run alembic upgrade he
 
 # validate and compile data/lore_src/ into data/lore.sqlite
 uv run westeros lore compile
+
+# bootstrap a new campaign from the gullet_jace_survives scenario
+uv run westeros campaign new gullet_jace_survives -o campaign.sqlite
 ```

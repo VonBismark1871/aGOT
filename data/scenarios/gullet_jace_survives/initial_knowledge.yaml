@@ -1,0 +1,7 @@
+# Reserved for Implementation Spec 011 (knowledge system) — see
+# westeros_sim.scenarios.schemas.ScenarioKnowledge. This is where the
+# Viserys world-truth/belief gap (docs/architecture.md §14) will be
+# encoded: e.g. jacaerys believing viserys_the_younger is dead despite
+# campaign state (overrides.yaml) saying he's alive and captive. Not yet
+# applied to any campaign table.
+claims: []

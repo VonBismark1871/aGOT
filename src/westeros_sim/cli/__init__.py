@@ -12,6 +12,7 @@ from __future__ import annotations
 import typer
 
 from westeros_sim import __version__
+from westeros_sim.cli import campaign as campaign_cli
 from westeros_sim.cli import lore as lore_cli
 
 app = typer.Typer(
@@ -20,6 +21,7 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 app.add_typer(lore_cli.app)
+app.add_typer(campaign_cli.app)
 
 
 @app.callback()

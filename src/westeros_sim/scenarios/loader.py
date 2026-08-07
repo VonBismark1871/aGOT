@@ -1,0 +1,184 @@
+"""Bootstraps a new `campaign.sqlite` from compiled `lore.sqlite` plus a
+scenario directory (docs/architecture.md §3, §57, §81, Implementation
+Spec 005).
+
+Every lore character and location is copied into the campaign as-is
+(identity never changes); a scenario then applies `CharacterStateRow` and
+`TitleHolderRow` rows on top — this *is* the alternate history: the
+`gullet_jace_survives` scenario is nothing but a set of overrides
+recording that Rhaenyra died and Jacaerys didn't (docs/architecture.md's
+"Альтернативные факты сценария"). Once bootstrap finishes, the scenario
+has no further authority — only the simulation does (§4).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session
+
+from westeros_sim.lore.loader import list_characters as list_lore_characters
+from westeros_sim.lore.loader import list_locations as list_lore_locations
+from westeros_sim.lore.loader import list_titles as list_lore_titles
+from westeros_sim.lore.loader import open_lore_engine
+from westeros_sim.persistence.engine import bootstrap_campaign
+from westeros_sim.persistence.invariants import check_invariants
+from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
+from westeros_sim.persistence.models.locations import LocationRow
+from westeros_sim.persistence.models.titles import TitleHolderRow
+from westeros_sim.scenarios.schemas import ScenarioManifest, ScenarioOverrides
+
+
+class ScenarioValidationError(Exception):
+    """Raised with every problem found in a scenario's overrides."""
+
+    def __init__(self, errors: list[str]) -> None:
+        self.errors = errors
+        super().__init__("\n".join(errors))
+
+
+@dataclass
+class Scenario:
+    manifest: ScenarioManifest
+    overrides: ScenarioOverrides
+
+
+def load_scenario(scenario_dir: Path) -> Scenario:
+    manifest = ScenarioManifest.model_validate(_read_yaml(scenario_dir / "scenario.yaml"))
+    overrides_path = scenario_dir / "overrides.yaml"
+    overrides_raw = _read_yaml(overrides_path) if overrides_path.exists() else {}
+    overrides = ScenarioOverrides.model_validate(overrides_raw)
+    return Scenario(manifest=manifest, overrides=overrides)
+
+
+def bootstrap_campaign_from_scenario(
+    scenario_dir: Path,
+    lore_path: Path,
+    campaign_engine: Engine,
+) -> str:
+    """Validate `scenario_dir` against the lore compiled at `lore_path`,
+    then create+seed a brand-new campaign on `campaign_engine`. Returns
+    the new campaign id."""
+    scenario = load_scenario(scenario_dir)
+    lore_engine = open_lore_engine(lore_path)
+
+    with Session(lore_engine) as lore_session:
+        lore_characters = {c.id: c for c in list_lore_characters(lore_session)}
+        lore_locations = {loc.id: loc for loc in list_lore_locations(lore_session)}
+        lore_titles = {t.id: t for t in list_lore_titles(lore_session)}
+    lore_engine.dispose()
+
+    errors = _validate_scenario(scenario, lore_characters, lore_locations, lore_titles)
+    if errors:
+        raise ScenarioValidationError(errors)
+
+    campaign_id = bootstrap_campaign(
+        campaign_engine,
+        scenario_id=scenario.manifest.id,
+        rng_seed=scenario.manifest.rng_seed,
+        start_date=scenario.manifest.base_date,
+    )
+
+    with Session(campaign_engine) as session:
+        for location in lore_locations.values():
+            session.add(
+                LocationRow(
+                    id=location.id,
+                    name=location.name,
+                    type=location.type,
+                    region=location.region,
+                    pos_x=location.pos_x,
+                    pos_y=location.pos_y,
+                )
+            )
+        for character in lore_characters.values():
+            session.add(
+                CharacterRow(
+                    id=character.id,
+                    name=character.name,
+                    sex=character.sex,
+                    birth_year=character.birth_year,
+                    birth_moon=character.birth_moon,
+                    birth_day=character.birth_day,
+                )
+            )
+        session.flush()
+
+        for character_id, override in scenario.overrides.characters.items():
+            session.add(
+                CharacterStateRow(
+                    character_id=character_id,
+                    alive=override.alive,
+                    location_id=override.location_id,
+                    health=override.health,
+                    current_activity=override.current_activity,
+                )
+            )
+
+        for title_id, lore_title in lore_titles.items():
+            if title_id in scenario.overrides.titles:
+                holder_id = scenario.overrides.titles[title_id]
+            else:
+                holder_id = lore_title.initial_holder_character_id
+            session.add(TitleHolderRow(title_id=title_id, holder_character_id=holder_id))
+
+        session.flush()
+        violations = check_invariants(session)
+        if violations:
+            session.rollback()
+            raise ScenarioValidationError(
+                [f"scenario produces an inconsistent starting world: {v}" for v in violations]
+            )
+        session.commit()
+
+    return campaign_id
+
+
+def _read_yaml(path: Path) -> object:
+    return yaml.safe_load(path.read_text()) or {}
+
+
+def _validate_scenario(
+    scenario: Scenario,
+    lore_characters: dict,
+    lore_locations: dict,
+    lore_titles: dict,
+) -> list[str]:
+    errors: list[str] = []
+
+    if scenario.manifest.player_character_id not in lore_characters:
+        errors.append(
+            f"scenario.yaml: unknown player_character_id "
+            f"{scenario.manifest.player_character_id!r}"
+        )
+    elif scenario.manifest.player_character_id not in scenario.overrides.characters:
+        errors.append(
+            "scenario.yaml: player_character_id "
+            f"{scenario.manifest.player_character_id!r} has no entry in overrides.characters"
+        )
+
+    for character_id, override in scenario.overrides.characters.items():
+        if character_id not in lore_characters:
+            errors.append(f"overrides.yaml: unknown character id {character_id!r}")
+        if override.alive and override.location_id is None:
+            errors.append(
+                f"overrides.yaml: character {character_id!r} is alive but has no location_id"
+            )
+        if override.location_id is not None and override.location_id not in lore_locations:
+            errors.append(
+                f"overrides.yaml: character {character_id!r} has unknown "
+                f"location_id {override.location_id!r}"
+            )
+
+    for title_id, holder_id in scenario.overrides.titles.items():
+        if title_id not in lore_titles:
+            errors.append(f"overrides.yaml: unknown title id {title_id!r}")
+        if holder_id is not None and holder_id not in lore_characters:
+            errors.append(
+                f"overrides.yaml: title {title_id!r} has unknown holder {holder_id!r}"
+            )
+
+    return errors

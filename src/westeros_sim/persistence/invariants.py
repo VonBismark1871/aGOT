@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from westeros_sim.persistence.models.campaign import CampaignRow
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.models.events import EventRow
+from westeros_sim.persistence.models.titles import TitleHolderRow
 
 
 def check_invariants(session: Session) -> list[str]:
@@ -25,6 +26,7 @@ def check_invariants(session: Session) -> list[str]:
     violations.extend(_check_world_revision(session))
     violations.extend(_check_alive_characters_have_location(session))
     violations.extend(_check_event_actors_exist(session))
+    violations.extend(_check_title_holders_are_alive(session))
     return violations
 
 
@@ -54,4 +56,18 @@ def _check_event_actors_exist(session: Session) -> list[str]:
                 violations.append(
                     f"event {event.id} references unknown actor {actor_id!r}"
                 )
+    return violations
+
+
+def _check_title_holders_are_alive(session: Session) -> list[str]:
+    violations = []
+    for holder in session.execute(select(TitleHolderRow)).scalars():
+        if holder.holder_character_id is None:
+            continue
+        state = session.get(CharacterStateRow, holder.holder_character_id)
+        if state is None or not state.alive:
+            violations.append(
+                f"title {holder.title_id} is held by "
+                f"{holder.holder_character_id!r}, who is not alive"
+            )
     return violations

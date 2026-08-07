@@ -1,0 +1,4 @@
+# Reserved for Implementation Spec 010 (NPC goal system) — see
+# westeros_sim.scenarios.schemas.ScenarioGoals. Not yet applied to any
+# campaign table.
+goals: []

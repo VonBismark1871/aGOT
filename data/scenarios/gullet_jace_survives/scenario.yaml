@@ -1,0 +1,13 @@
+# "The Heir of Dragonstone" — diverges from canon at the Battle of the
+# Gullet, 5th day of the 1st moon, 130 AC: Rhaenyra dies: Jacaerys lives.
+# See docs/architecture.md's "Альтернативные факты сценария" for the full
+# list of what this scenario changes vs. the book.
+
+id: gullet_jace_survives
+name: "The Heir of Dragonstone"
+base_date:
+  year: 130
+  moon: 1
+  day: 6
+player_character_id: jacaerys_velaryon
+rng_seed: 93847291

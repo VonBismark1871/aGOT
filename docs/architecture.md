@@ -3649,6 +3649,17 @@ This repository currently implements, in order:
   Jacaerys's disputed parentage (§56) and a deliberately vacant Prince of
   Dragonstone (§74).
 
-No gameplay logic yet — Specs 005+ build the scenario system, movement/
-time, and the MCP server on top of this foundation, in the order listed
-in §95.
+- **Implementation Spec 005 — Scenario System** (§95): `scenarios.loader`
+  bootstraps a new `campaign.sqlite` from compiled lore plus a scenario
+  directory (`scenario.yaml`, `overrides.yaml`, and reserved
+  `initial_goals.yaml`/`initial_knowledge.yaml` for Specs 010/011). Adds
+  `title_holders` to campaign state (§28-29) so a scenario can seed who
+  holds what. The `gullet_jace_survives` scenario is now real: every
+  lore character gets an identity row, the roster listed in
+  `overrides.yaml` gets a starting `character_state`, and the succession
+  question (§74) starts genuinely open — `prince_of_dragonstone` has no
+  holder. `westeros campaign new gullet_jace_survives -o campaign.sqlite`
+  produces a playable starting world.
+
+No gameplay logic yet — Specs 006+ build movement/time and the MCP server
+on top of this foundation, in the order listed in §95.

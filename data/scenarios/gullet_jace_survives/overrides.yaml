@@ -1,0 +1,143 @@
+# Starting state for every character actually "in play" at scenario
+# start. A character with no entry here has no character_state row at
+# all — they exist as lore (genealogy, identity) but aren't yet part of
+# the simulation.
+#
+# Viserys (the Younger) is deliberately alive here, at spicetown: the
+# scenario's world truth is that the Triarchy took him captive, not that
+# he died. That the Blacks *believe* him dead is a knowledge/belief fact
+# (docs/architecture.md §14), not campaign state — it has nowhere to live
+# until Implementation Spec 011.
+
+characters:
+  rhaenyra_targaryen:
+    alive: false
+
+  daemon_targaryen:
+    alive: true
+    location_id: harrenhal
+    health: 0.9
+
+  corlys_velaryon:
+    alive: true
+    location_id: dragonstone
+    health: 0.55
+
+  jacaerys_velaryon:
+    alive: true
+    location_id: dragonstone
+    health: 0.85
+
+  joffrey_velaryon:
+    alive: true
+    location_id: dragonstone
+    health: 0.9
+
+  baela_targaryen:
+    alive: true
+    location_id: dragonstone
+    health: 0.9
+
+  aegon_the_younger:
+    alive: true
+    location_id: dragonstone
+    health: 0.9
+
+  viserys_the_younger:
+    alive: true
+    location_id: spicetown
+    health: 0.5
+
+  addam_of_hull:
+    alive: true
+    location_id: hull
+    health: 0.8
+
+  alyn_of_hull:
+    alive: true
+    location_id: hull
+    health: 0.85
+
+  nettles:
+    alive: true
+    location_id: harrenhal
+    health: 0.9
+
+  hugh_hammer:
+    alive: true
+    location_id: harrenhal
+    health: 0.9
+
+  ulf_white:
+    alive: true
+    location_id: harrenhal
+    health: 0.9
+
+  mysaria:
+    alive: true
+    location_id: dragonstone
+    health: 0.8
+
+  gerardys:
+    alive: true
+    location_id: dragonstone
+    health: 0.9
+
+  bartimos_celtigar:
+    alive: true
+    location_id: claw_isle
+    health: 0.9
+
+  aegon_ii_targaryen:
+    alive: true
+    location_id: kings_landing
+    health: 0.3
+
+  aemond_targaryen:
+    alive: true
+    location_id: kings_landing
+    health: 0.85
+
+  alicent_hightower:
+    alive: true
+    location_id: kings_landing
+    health: 0.9
+
+  helaena_targaryen:
+    alive: true
+    location_id: kings_landing
+    health: 0.7
+
+  criston_cole:
+    alive: true
+    location_id: kings_landing
+    health: 0.9
+
+  otto_hightower:
+    alive: true
+    location_id: oldtown
+    health: 0.8
+
+  larys_strong:
+    alive: true
+    location_id: kings_landing
+    health: 0.9
+
+  tyland_lannister:
+    alive: true
+    location_id: kings_landing
+    health: 0.9
+
+  orwyle:
+    alive: true
+    location_id: kings_landing
+    health: 0.9
+
+# Every title not listed here keeps lore.sqlite's default holder — see
+# scenarios.loader.bootstrap_campaign_from_scenario. Listed explicitly
+# anyway for clarity, since this scenario's whole premise is that the
+# succession question is now open (docs/architecture.md §74).
+titles:
+  iron_throne: aegon_ii_targaryen
+  prince_of_dragonstone: null
+  lord_of_the_tides: corlys_velaryon
