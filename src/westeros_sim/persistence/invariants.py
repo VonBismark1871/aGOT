@@ -17,6 +17,7 @@ from westeros_sim.domain.relationships import MAX_VALUE, MIN_VALUE, RELATIONSHIP
 from westeros_sim.persistence.models.campaign import CampaignRow
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.models.events import EventRow
+from westeros_sim.persistence.models.goals import GoalRow
 from westeros_sim.persistence.models.relationships import RelationshipRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
 
@@ -30,6 +31,7 @@ def check_invariants(session: Session) -> list[str]:
     violations.extend(_check_event_actors_exist(session))
     violations.extend(_check_title_holders_are_alive(session))
     violations.extend(_check_relationship_values_in_range(session))
+    violations.extend(_check_goal_values_in_range(session))
     return violations
 
 
@@ -86,4 +88,14 @@ def _check_relationship_values_in_range(session: Session) -> list[str]:
                     f"relationship {relationship.subject_id}->{relationship.object_id} "
                     f"{dimension}={value} is outside [{MIN_VALUE}, {MAX_VALUE}]"
                 )
+    return violations
+
+
+def _check_goal_values_in_range(session: Session) -> list[str]:
+    violations = []
+    for goal in session.execute(select(GoalRow)).scalars():
+        for field_name in ("priority", "utility", "progress"):
+            value = getattr(goal, field_name)
+            if not 0.0 <= value <= 1.0:
+                violations.append(f"goal {goal.id} {field_name}={value} is outside [0.0, 1.0]")
     return violations

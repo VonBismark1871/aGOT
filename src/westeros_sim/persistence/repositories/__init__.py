@@ -11,6 +11,7 @@ from westeros_sim.persistence.repositories.characters import (
     list_characters,
 )
 from westeros_sim.persistence.repositories.events import list_events
+from westeros_sim.persistence.repositories.goals import list_goals
 from westeros_sim.persistence.repositories.locations import get_location, list_locations
 
 __all__ = [
@@ -19,5 +20,6 @@ __all__ = [
     "get_location",
     "list_characters",
     "list_events",
+    "list_goals",
     "list_locations",
 ]

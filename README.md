@@ -40,6 +40,10 @@ sequence):
 - **Spec 009 — Relationship System**: directed, multidimensional,
   explained relationships (`application.services.relationships`) — no
   MCP tool writes them; not yet wired into any command's effects.
+- **Spec 010 — NPC Goal System**: the `Goal` model and a deterministic
+  candidate-action evaluator (`domain.goals.evaluate_candidate_actions`),
+  reproducing the blueprint's own worked example; not yet run on a
+  schedule (that's Spec 014).
 
 ## Playing
 

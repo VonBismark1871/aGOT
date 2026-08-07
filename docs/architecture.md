@@ -3721,6 +3721,17 @@ This repository currently implements, in order:
   relationships for NPC utility scoring, Spec 013 (diplomacy) is the
   first to write them from a player-facing action.
 
-No gameplay logic yet beyond movement — Specs 010+ build NPC goals,
-knowledge, memory, diplomacy, autonomous simulation, economy, and
-military on top of this foundation, in the order listed in §95.
+- **Implementation Spec 010 — NPC Goal System** (§95): the `Goal` model
+  (§12: `priority` and `utility` kept as separate fields on purpose —
+  "how much I care" vs. "how valuable this looks right now") plus
+  `domain.goals.evaluate_candidate_actions`, the deterministic Tier 1
+  evaluator from §13 ("candidate actions → utility scoring → best
+  action"). Its test suite reproduces §13's own worked example number for
+  number (SUPPORT_JACE 72 / REMAIN_NEUTRAL 51 / SUPPORT_DAEMON 39 /
+  DEFECT_TO_GREENS 11). `GoalRow` persists goal state; nothing writes to
+  it yet — Spec 014's strategic tick is what actually creates/advances
+  goals and calls the evaluator on a schedule.
+
+No gameplay logic yet beyond movement — Specs 011+ build knowledge,
+memory, diplomacy, autonomous simulation, economy, and military on top of
+this foundation, in the order listed in §95.
