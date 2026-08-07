@@ -106,3 +106,14 @@ def test_travel_to_unreachable_destination_surfaces_as_tool_error(game: GameSess
     server = build_server(game)
     with pytest.raises(ToolError):
         asyncio.run(server.call_tool("travel", {"destination_id": "kings_landing"}))
+
+
+def test_make_diplomatic_offer_is_callable_through_the_mcp_tool(game: GameSession) -> None:
+    result = _call(
+        game,
+        "make_diplomatic_offer",
+        recipient_id="corlys_velaryon",
+        recognition=True,
+        gold_promised=100.0,
+    )
+    assert result["status"] in ("success", "failure")

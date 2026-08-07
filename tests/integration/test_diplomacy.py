@@ -1,0 +1,164 @@
+"""Implementation Spec 013: make_diplomatic_offer is the first command
+whose effects reach the relationship system — this is §78's own worked
+example made real."""
+
+from __future__ import annotations
+
+import pytest
+from sqlalchemy.orm import Session
+
+from westeros_sim.application.commands.base import Command, execute_command
+from westeros_sim.application.commands.diplomacy import MakeDiplomaticOfferHandler
+from westeros_sim.application.services.relationships import (
+    apply_relationship_change,
+    get_relationship,
+)
+from westeros_sim.domain.errors import PreconditionError
+from westeros_sim.domain.events import Event
+from westeros_sim.domain.time import GameDate
+from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
+from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
+
+
+def _offer(recipient_id: str = "corlys", **terms) -> Command:
+    return Command(
+        command_id="cmd_offer",
+        type="make_diplomatic_offer",
+        actor_id="jacaerys",
+        idempotency_key="idem_offer",
+        payload={"recipient_id": recipient_id, "terms": terms},
+    )
+
+
+@pytest.fixture
+def with_corlys(seeded_engine):
+    with Session(seeded_engine) as session:
+        session.add(
+            CharacterRow(id="corlys", name="Corlys Velaryon", sex="male", birth_year=53)
+        )
+        session.flush()
+        session.add(
+            CharacterStateRow(
+                character_id="corlys", alive=True, location_id="dragonstone", health=0.6
+            )
+        )
+        session.commit()
+    return seeded_engine
+
+
+def _seed_favorable_relationship(engine) -> None:
+    """Corlys's starting disposition toward Jace, favorable enough that a
+    generous offer should be accepted."""
+    with Session(engine) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        seed_event = Event(
+            id="evt_seed",
+            type="meeting",
+            occurred_on=GameDate(year=130, moon=1, day=6),
+            actor_ids=("corlys", "jacaerys"),
+        )
+        tx.append_event(seed_event)
+        apply_relationship_change(
+            tx,
+            source_event=seed_event,
+            subject_id="corlys",
+            object_id="jacaerys",
+            dimension="trust",
+            delta=25.0,
+            reason="Kinship and shared grief.",
+        )
+        apply_relationship_change(
+            tx,
+            source_event=seed_event,
+            subject_id="corlys",
+            object_id="jacaerys",
+            dimension="respect",
+            delta=15.0,
+            reason="Kinship and shared grief.",
+        )
+        tx.commit()
+
+
+def test_generous_offer_to_a_favorable_relationship_is_accepted(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(
+            _offer(recognition=True, gold_promised=200.0),
+            MakeDiplomaticOfferHandler(),
+            tx,
+        )
+        assert result.status == "success"
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        corlys_to_jace = get_relationship(tx, "corlys", "jacaerys")
+        assert corlys_to_jace.trust > 25.0  # increased further by acceptance
+        assert corlys_to_jace.respect > 15.0
+
+        jace_to_corlys = get_relationship(tx, "jacaerys", "corlys")
+        assert jace_to_corlys is not None
+        assert jace_to_corlys.obligation > 0.0  # Jace now owes Corlys
+
+
+def test_empty_offer_is_rejected_even_with_a_favorable_relationship(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(_offer(), MakeDiplomaticOfferHandler(), tx)
+        assert result.status == "failure"
+
+
+def test_offer_to_hostile_recipient_with_weak_terms_is_rejected(with_corlys) -> None:
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        seed_event = Event(
+            id="evt_hostile",
+            type="betrayal",
+            occurred_on=GameDate(year=130, moon=1, day=6),
+            actor_ids=("corlys", "jacaerys"),
+        )
+        tx.append_event(seed_event)
+        apply_relationship_change(
+            tx,
+            source_event=seed_event,
+            subject_id="corlys",
+            object_id="jacaerys",
+            dimension="resentment",
+            delta=80.0,
+            reason="A grievous slight.",
+        )
+        tx.commit()
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(
+            _offer(non_aggression=True), MakeDiplomaticOfferHandler(), tx
+        )
+        assert result.status == "failure"
+
+
+def test_offer_to_dead_recipient_is_rejected(with_corlys) -> None:
+    with Session(with_corlys) as session:
+        state = session.get(CharacterStateRow, "corlys")
+        state.alive = False
+        state.location_id = None
+        session.commit()
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        with pytest.raises(PreconditionError):
+            execute_command(_offer(recognition=True), MakeDiplomaticOfferHandler(), tx)
+
+
+def test_offer_to_self_is_rejected(seeded_engine) -> None:
+    with Session(seeded_engine) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        with pytest.raises(PreconditionError, match="yourself"):
+            execute_command(
+                _offer(recipient_id="jacaerys", recognition=True),
+                MakeDiplomaticOfferHandler(),
+                tx,
+            )

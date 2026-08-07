@@ -36,6 +36,13 @@ class SqlAlchemyWorldTransaction(WorldTransaction):
         return self._revision
 
     @property
+    def campaign_seed(self) -> int:
+        """The campaign's RNG seed, for opening a `SimulationRNG` stream
+        (§8) — every consequential roll a handler makes should be seeded
+        from this, never a bare `random.random()`."""
+        return self._campaign.rng_seed
+
+    @property
     def session(self) -> Session:
         """The underlying SQLAlchemy session. Concrete command handlers
         under `application/commands/<context>/` are expected to use this

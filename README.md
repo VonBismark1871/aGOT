@@ -51,6 +51,9 @@ sequence):
   events plus real weighted retrieval (relevance + salience +
   relationship + recency, no vector DB) — reproduces the blueprint's
   Corlys/Baela worked example.
+- **Spec 013 — Diplomacy**: `make_diplomatic_offer` — deterministic
+  acceptance from relationship + offer value + an RNG roll, the first
+  command that actually changes relationships.
 
 ## Playing
 

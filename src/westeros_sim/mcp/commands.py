@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from westeros_sim.application.commands.advance_time import AdvanceTimeHandler
 from westeros_sim.application.commands.base import Command, execute_command
+from westeros_sim.application.commands.diplomacy import MakeDiplomaticOfferHandler
 from westeros_sim.application.commands.travel import TravelHandler
 from westeros_sim.mcp.context import GameSession
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
@@ -61,4 +62,32 @@ def advance_time(
     with Session(game.engine) as session:
         tx = SqlAlchemyWorldTransaction(session)
         result = execute_command(command, AdvanceTimeHandler(), tx)
+    return result.model_dump(mode="json")
+
+
+def make_diplomatic_offer(
+    game: GameSession,
+    recipient_id: str,
+    *,
+    recognition: bool = False,
+    non_aggression: bool = False,
+    gold_promised: float = 0.0,
+) -> dict[str, Any]:
+    command = Command(
+        command_id=f"cmd_{uuid.uuid4().hex}",
+        type="make_diplomatic_offer",
+        actor_id=game.player_character_id,
+        idempotency_key=f"idem_{uuid.uuid4().hex}",
+        payload={
+            "recipient_id": recipient_id,
+            "terms": {
+                "recognition": recognition,
+                "non_aggression": non_aggression,
+                "gold_promised": gold_promised,
+            },
+        },
+    )
+    with Session(game.engine) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(command, MakeDiplomaticOfferHandler(), tx)
     return result.model_dump(mode="json")

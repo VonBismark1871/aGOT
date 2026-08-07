@@ -3769,6 +3769,23 @@ This repository currently implements, in order:
   to exist — turning a ranked list into a natural-language answer is still
   narration's job, not this module's.
 
-No gameplay logic yet beyond movement — Specs 013+ build diplomacy,
+- **Implementation Spec 013 — Diplomacy** (§95): `OfferTerms`
+  (`recognition`, `non_aggression`, `gold_promised` — only three of §31's
+  twelve listed term types, the rest each waiting on a system that
+  doesn't exist yet, documented in the module rather than faked) and
+  `evaluate_offer`, implementing §32's persuasion formula verbatim, fed a
+  `random_roll` drawn from `SimulationRNG`'s `"diplomacy"` stream (§8's
+  own example). An empty offer is rejected outright regardless of
+  relationship or roll (§32: "Корлис не отдаст Дрифтмарк просто из-за
+  critical success"). `make_diplomatic_offer` (`application/commands/
+  diplomacy.py`) is the first command whose effects reach
+  `apply_relationship_change` — everything Specs 009-012 built converges
+  here: acceptance reads the recipient's relationship toward the sender,
+  then writes it back (recipient's trust/respect up on acceptance;
+  sender's obligation up if gold was promised), tied to the
+  `diplomatic_agreement` event. Verified against §78's own worked
+  example end to end, including through the registered MCP tool.
+
+No gameplay logic yet beyond movement/diplomacy — Specs 014+ build
 autonomous simulation, economy, and military on top of this foundation,
 in the order listed in §95.

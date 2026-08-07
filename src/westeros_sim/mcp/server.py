@@ -8,9 +8,9 @@ by whoever launches the server (`westeros mcp serve`, Spec 008's
 `scripts/play`), never per-call arguments a model could override.
 
 This toolset is intentionally small (§39: "не давать Claude 100
-инструментов"): two read-only tools, two write tools. More are added by
-later specs as their domain systems land — `speak_to` with Spec 009,
-`make_diplomatic_offer` with Spec 013, and so on.
+инструментов"): four read-only/action tools plus `make_diplomatic_offer`
+(Spec 013). More are added by later specs as their domain systems land —
+`speak_to`, `issue_order`, and so on.
 """
 
 from __future__ import annotations
@@ -73,6 +73,28 @@ def build_server(game: GameSession) -> MCPServer:
         arriving somewhere)."""
         return commands.advance_time(
             game, days=days, until=until, until_interruption=until_interruption
+        )
+
+    @server.tool()
+    def make_diplomatic_offer(
+        recipient_id: str,
+        recognition: bool = False,
+        non_aggression: bool = False,
+        gold_promised: float = 0.0,
+    ) -> dict:
+        """Propose terms to another character: recognition (ask them to
+        recognize your claim/legitimacy), non_aggression, and/or a
+        gold_promised amount you'd pay them. Whether they accept is
+        decided by the simulation from their relationship toward you and
+        the offer's own value — not by how persuasively you phrase it.
+        Acceptance changes their trust/respect toward you and, if you
+        promised gold, your obligation toward them."""
+        return commands.make_diplomatic_offer(
+            game,
+            recipient_id,
+            recognition=recognition,
+            non_aggression=non_aggression,
+            gold_promised=gold_promised,
         )
 
     return server
