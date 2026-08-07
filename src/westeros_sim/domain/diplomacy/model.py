@@ -3,12 +3,19 @@
 `recognition` is what the *recipient* is being asked to concede (political
 legitimacy — §78's "recognize me as my mother's heir"); everything else
 is what the *sender* commits to in exchange. §31 lists twelve term types;
-`land`, `prisoner_exchange_for` (paired with `hostage_offered`, below),
-and `secret_clause` still aren't modeled — `land` needs a territory
-system beyond title holding, real prisoner exchange needs battles to
-produce captures (Spec 016's resolver doesn't), and `secret_clause`
-needs Intrigue's secrecy machinery. Add them here as their systems land —
+`land` and `secret_clause` still aren't modeled — `land` needs a
+territory system beyond title holding, and `secret_clause` needs
+Intrigue's secrecy machinery. Add them here as their systems land —
 don't fake them.
+
+`prisoner_released` (Implementation Spec 023) is real prisoner exchange,
+one direction at a time: a battle's `commander_captured` (§35) now gives
+a house something concrete to hold and release, the same
+`character_state.held_by_house_id` field a diplomatic `hostage_offered`
+already uses, just arrived at through capture instead of a voluntary
+send. A full two-way swap is two of these — each side sends the other
+an offer releasing what they hold — not a single bilateral term; nothing
+here needs to model an atomic trade to make "exchange" real.
 """
 
 from __future__ import annotations
@@ -43,6 +50,11 @@ class OfferTerms(pydantic.BaseModel):
     toward the recipient), not an immediate army/fleet movement. Nothing
     here calls `move_army` automatically (§31's "military_support"/
     "fleet_support" is a dynastic promise, not a scheduled deployment)."""
+    prisoner_released: str | None = None
+    """A character_id currently held captive by the sender's own house
+    (`character_state.held_by_house_id`) that the sender is offering to
+    set free on acceptance — real prisoner exchange (§31), not a
+    voluntary hostage the way `hostage_offered` is."""
 
     def is_empty(self) -> bool:
         """§32: a persuasion roll can't make the impossible happen — an
@@ -59,4 +71,5 @@ class OfferTerms(pydantic.BaseModel):
             or self.hostage_offered is not None
             or self.military_support_pledged
             or self.fleet_support_pledged
+            or self.prisoner_released is not None
         )

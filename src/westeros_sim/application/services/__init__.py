@@ -25,6 +25,9 @@ only from a succeeded espionage mission (`simulation.espionage.
 run_mission_tick`). `siege.start_siege` (Spec 022) is the only way a
 `SiegeRow` is created; `locations.controlling_house_id` only ever
 changes from a succeeded siege tick (`simulation.siege.run_siege_tick`).
+`prisoners.release_prisoner` (Spec 023) is the release side of
+`character_state.held_by_house_id` — the capture side is `military.
+resolve_battle_between_armies`, reached only from a routed loss.
 """
 
 from westeros_sim.application.services.characters import kill_character
@@ -63,6 +66,7 @@ from westeros_sim.application.services.military import (
     start_army_movement,
 )
 from westeros_sim.application.services.movement import load_route_graph, start_travel
+from westeros_sim.application.services.prisoners import release_prisoner
 from westeros_sim.application.services.relationships import (
     apply_relationship_change,
     get_relationship,
@@ -113,6 +117,7 @@ __all__ = [
     "raise_army",
     "record_belief",
     "record_secret_knowledge",
+    "release_prisoner",
     "resolve_battle_between_armies",
     "retrieve_relevant_memories",
     "send_hostage",

@@ -4163,4 +4163,76 @@ wider rumor spread) continue in the same direction.
   journey arriving) still running in parallel in the same `advance_time`
   call, undisturbed by the new tick type.
 
-Spec 023 (battle captures and prisoner exchange) is next.
+- **Implementation Spec 023 — Battle Captures and Prisoner Exchange**
+  (§35, §31): `domain.military.battle.BattleResult` gains a `margin`
+  field (the same lopsidedness figure casualty fractions were already
+  derived from, just exposed now) and a new sibling function,
+  `resolve_commander_capture(*, loser_routed, margin, random_roll)` —
+  deliberately not folded into `resolve_battle` itself, the same
+  locality `resolve_assassination_attempt` keeps from `advance_plot`:
+  the battle resolver stays about the fight, capture is a separate
+  concern with its own chance. Capture is only ever possible once the
+  loser has already routed (an orderly retreat keeps its commander with
+  it) and even then isn't certain — `COMMANDER_CAPTURE_BASE_CHANCE`
+  (0.35) plus a margin-scaled bonus, drawn from the same `"battle"` RNG
+  stream `engage_battle` already opens, one more roll alongside the
+  fight itself and each dragon's wound check.
+
+  `application.services.military.resolve_battle_between_armies`'s return
+  type changes from `tuple[BattleResult, Event]` to `tuple[BattleResult,
+  tuple[Event, ...]]` — always `battle_resolved` first, plus a trailing
+  `commander_captured` if `_maybe_capture_commander` (a new private
+  helper) both rolled a capture and found the loser's army actually had
+  a living, not-already-held `commander_character_id`. The capture
+  itself writes `character_state.held_by_house_id` to the winning side's
+  house — the exact same field `application.services.hostages.send_
+  hostage` (Spec 017) and a captured spy (Spec 019) already use, just
+  arrived at through a different door. Every existing caller of
+  `resolve_battle_between_armies` (the six call sites in `test_military.
+  py`, `EngageBattleHandler`) needed a `commander_capture_roll` argument
+  added — an intentional breaking change to an internal service
+  signature, not something CLAUDE.md's rules treat specially, since
+  nothing AI-facing changed shape (`engage_battle`'s own MCP signature
+  is untouched; only its `created_events` can now be length 2).
+
+  `application.services.prisoners.release_prisoner` is the release side
+  of the same field — the only way `held_by_house_id` is ever cleared,
+  same one-function-per-mutation discipline every other domain service
+  here follows. `domain.diplomacy.model.OfferTerms` gains `prisoner_
+  released: str | None` (a character_id the sender's own house currently
+  holds captive that they're offering to free); `application.commands.
+  diplomacy.MakeDiplomaticOfferHandler` checks the precondition ("your
+  house actually holds them captive") before persuasion, same as every
+  other term, and calls `release_prisoner` plus a `PRISONER_RELEASE_
+  TRUST_GAIN` (18.0) relationship bump on acceptance. `domain.diplomacy.
+  evaluation.proposal_utility` gained a matching weight (22.0) — without
+  it the term was accepted into `OfferTerms` but contributed nothing to
+  whether an offer actually persuaded anyone, silently inert.
+
+  Real bilateral "exchange" isn't a single atomic term: two houses each
+  holding the other's captured commander trade by each sending the other
+  a `prisoner_released` offer — `OfferTerms` doesn't need to model a
+  synchronized swap for "exchange" to be real, the same way `military_
+  support_pledged` doesn't need to model troop movement to be a real
+  commitment.
+
+  `mcp.queries.query_known_character` gained a `held_by_house_id` field
+  it never had — a pre-existing gap from Specs 017/019 (a hostage or
+  captured spy's custody was invisible through any query tool) that this
+  spec's own new feature made impossible to ignore: a player can't
+  decide who to `prisoner_released` without a way to see who they hold
+  captive. In-scope minimal fix, not a detour.
+
+  Verified end to end against the real `gullet_jace_survives` scenario:
+  raising an overwhelming House Velaryon army (the player's own house)
+  against a token House Targaryen force commanded by Aemond Targaryen —
+  Fire & Blood's own antagonist for this scenario, already carrying an
+  `eliminate_rival` goal against the player from Spec 020 — and engaging
+  produced a `commander_captured` event, `held_by_house_id` set to
+  `house_velaryon`. Attempting `prisoner_released` on him was correctly
+  rejected by the ordinary persuasion pipeline (his baseline relationship
+  toward Jacaerys has no built-up trust to draw on) — exactly the
+  "release isn't a freebie" behavior the design calls for, confirmed by
+  the same mechanism that already gates every other offer.
+
+Spec 024 (marriage consequences and multi-hop rumor spread) is next.

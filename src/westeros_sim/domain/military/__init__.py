@@ -3,7 +3,11 @@
 Spec 022).
 """
 
-from westeros_sim.domain.military.battle import BattleResult, resolve_battle
+from westeros_sim.domain.military.battle import (
+    BattleResult,
+    resolve_battle,
+    resolve_commander_capture,
+)
 from westeros_sim.domain.military.dragons import Dragon, apply_battle_wound, combat_power_bonus
 from westeros_sim.domain.military.model import TROOP_TYPES, ArmyComposition, effective_power
 from westeros_sim.domain.military.siege import (
@@ -33,5 +37,6 @@ __all__ = [
     "gain_fatigue",
     "recover_fatigue",
     "resolve_battle",
+    "resolve_commander_capture",
     "starvation_morale_penalty",
 ]

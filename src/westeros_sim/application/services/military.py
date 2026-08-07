@@ -22,7 +22,11 @@ from sqlalchemy.orm import Session
 
 from westeros_sim.domain.errors import PreconditionError
 from westeros_sim.domain.events import Event
-from westeros_sim.domain.military.battle import BattleResult, resolve_battle
+from westeros_sim.domain.military.battle import (
+    BattleResult,
+    resolve_battle,
+    resolve_commander_capture,
+)
 from westeros_sim.domain.military.dragons import Dragon, apply_battle_wound, combat_power_bonus
 from westeros_sim.domain.military.model import TROOP_TYPES, ArmyComposition, effective_power
 from westeros_sim.domain.military.supply import (
@@ -33,6 +37,7 @@ from westeros_sim.domain.military.supply import (
 from westeros_sim.domain.movement.routes import RouteEdge, RouteGraph
 from westeros_sim.domain.time import GameDate
 from westeros_sim.persistence.clock import SqlAlchemyWorldClock
+from westeros_sim.persistence.models.characters import CharacterStateRow
 from westeros_sim.persistence.models.dragons import DragonRow, DragonStateRow
 from westeros_sim.persistence.models.locations import LocationRow
 from westeros_sim.persistence.models.military import ArmyRow
@@ -220,10 +225,17 @@ def resolve_battle_between_armies(
     defender_dragon_id: str | None,
     battle_random_roll: float,
     dragon_wound_rolls: Mapping[str, float],
-) -> tuple[BattleResult, Event]:
+    commander_capture_roll: float,
+) -> tuple[BattleResult, tuple[Event, ...]]:
     """A dragon only fights for a side if it's ridden by that army's
     `commander_character_id`, alive, and at the same location as the
-    armies — no inferring which dragon "should" join a fight."""
+    armies — no inferring which dragon "should" join a fight.
+
+    Returns every event created: always `battle_resolved` first, plus a
+    trailing `commander_captured` if the losing side's `loser_routed`
+    commander was captured (Implementation Spec 023) — an orderly
+    retreat never risks it, only a broken rout does, and even then it's
+    a chance (`commander_capture_roll`), not a certainty."""
     session = tx.session
     attacker = session.get(ArmyRow, attacker_army_id)
     defender = session.get(ArmyRow, defender_army_id)
@@ -290,7 +302,7 @@ def resolve_battle_between_armies(
         )
 
     clock = SqlAlchemyWorldClock(session)
-    event = Event(
+    battle_event = Event(
         id=f"evt_{uuid.uuid4().hex}",
         type="battle_resolved",
         occurred_on=clock.current_date,
@@ -304,7 +316,59 @@ def resolve_battle_between_armies(
             "loser_routed": result.loser_routed,
         },
     )
-    return result, event
+    events: list[Event] = [battle_event]
+
+    loser_army = defender if result.winner == "attacker" else attacker
+    winner_army = attacker if result.winner == "attacker" else defender
+    capture_event = _maybe_capture_commander(
+        tx,
+        loser_army=loser_army,
+        winner_house_id=winner_army.owner_house_id,
+        loser_routed=result.loser_routed,
+        margin=result.margin,
+        random_roll=commander_capture_roll,
+        occurred_on=battle_event.occurred_on,
+    )
+    if capture_event is not None:
+        events.append(capture_event)
+
+    return result, tuple(events)
+
+
+def _maybe_capture_commander(
+    tx: SqlAlchemyWorldTransaction,
+    *,
+    loser_army: ArmyRow,
+    winner_house_id: str,
+    loser_routed: bool,
+    margin: float,
+    random_roll: float,
+    occurred_on: GameDate,
+) -> Event | None:
+    commander_id = loser_army.commander_character_id
+    if commander_id is None:
+        return None
+    state = tx.session.get(CharacterStateRow, commander_id)
+    if state is None or not state.alive or state.held_by_house_id is not None:
+        return None
+    if not resolve_commander_capture(
+        loser_routed=loser_routed, margin=margin, random_roll=random_roll
+    ):
+        return None
+
+    state.held_by_house_id = winner_house_id
+    return Event(
+        id=f"evt_{uuid.uuid4().hex}",
+        type="commander_captured",
+        occurred_on=occurred_on,
+        actor_ids=(commander_id,),
+        location_id=loser_army.location_id,
+        payload={
+            "army_id": loser_army.id,
+            "commander_id": commander_id,
+            "held_by_house_id": winner_house_id,
+        },
+    )
 
 
 def _load_route_graph(session: Session) -> RouteGraph:

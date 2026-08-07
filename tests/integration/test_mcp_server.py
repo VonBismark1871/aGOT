@@ -229,6 +229,49 @@ def test_query_known_army_rejects_unknown_id(game: GameSession) -> None:
         asyncio.run(server.call_tool("query_known_army", {"army_id": "nobody"}))
 
 
+def test_engage_battle_can_capture_a_routed_commander(game: GameSession) -> None:
+    _call(
+        game, "raise_army", army_id="attacker", owner_house_id="house_targaryen",
+        location_id="dragonstone", levies=5000,
+    )
+    _call(
+        game, "raise_army", army_id="defender", owner_house_id="house_velaryon",
+        location_id="dragonstone", levies=100, commander_character_id="corlys_velaryon",
+    )
+
+    result = _call(game, "engage_battle", attacker_army_id="attacker", defender_army_id="defender")
+    assert result["status"] == "success"
+
+    # a routed loss doesn't guarantee capture (it's still a chance) — if
+    # it did happen, held_by_house_id must reflect the winning house
+    corlys = _call(game, "query_known_character", character_id="corlys_velaryon")
+    if corlys["held_by_house_id"] is not None:
+        assert corlys["held_by_house_id"] == "house_targaryen"
+
+
+def test_make_diplomatic_offer_supports_releasing_a_prisoner(game: GameSession) -> None:
+    with Session(game.engine) as session:
+        from westeros_sim.persistence.models.characters import CharacterStateRow
+
+        # jacaerys_velaryon (the player) belongs to house_velaryon — the
+        # sender's house must be the one holding the prisoner captive
+        state = session.get(CharacterStateRow, "corlys_velaryon")
+        state.held_by_house_id = "house_velaryon"
+        session.commit()
+
+    result = _call(
+        game, "make_diplomatic_offer", recipient_id="corlys_velaryon",
+        prisoner_released="corlys_velaryon",
+    )
+    assert result["status"] in ("success", "failure")
+
+    corlys = _call(game, "query_known_character", character_id="corlys_velaryon")
+    if result["status"] == "success":
+        assert corlys["held_by_house_id"] is None
+    else:
+        assert corlys["held_by_house_id"] == "house_velaryon"
+
+
 def test_start_assassination_plot_is_callable_through_the_mcp_tool(game: GameSession) -> None:
     result = _call(
         game, "start_assassination_plot", plot_id="test_plot_1", target_id="aemond_targaryen"

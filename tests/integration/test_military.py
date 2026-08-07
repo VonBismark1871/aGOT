@@ -210,7 +210,7 @@ def test_resolve_battle_reduces_manpower_on_both_sides(seeded_engine) -> None:
 
     with Session(seeded_engine) as session:
         tx = SqlAlchemyWorldTransaction(session)
-        result, event = resolve_battle_between_armies(
+        result, events = resolve_battle_between_armies(
             tx,
             attacker_army_id="attacker",
             defender_army_id="defender",
@@ -218,8 +218,10 @@ def test_resolve_battle_reduces_manpower_on_both_sides(seeded_engine) -> None:
             defender_dragon_id=None,
             battle_random_roll=0.0,
             dragon_wound_rolls={},
+            commander_capture_roll=1.0,
         )
-        tx.append_event(event)
+        for event in events:
+            tx.append_event(event)
         tx.commit()
         assert result.winner == "attacker"  # equal power, zero roll favors the attacker
 
@@ -266,6 +268,7 @@ def test_resolve_battle_rejects_armies_of_the_same_house(seeded_engine) -> None:
                 defender_dragon_id=None,
                 battle_random_roll=0.0,
                 dragon_wound_rolls={},
+                commander_capture_roll=1.0,
             )
 
 
@@ -300,6 +303,7 @@ def test_resolve_battle_rejects_armies_at_different_locations(seeded_engine) -> 
                 defender_dragon_id=None,
                 battle_random_roll=0.0,
                 dragon_wound_rolls={},
+                commander_capture_roll=1.0,
             )
 
 
@@ -334,6 +338,7 @@ def test_resolve_battle_rejects_an_army_with_no_soldiers_left(seeded_engine) -> 
                 defender_dragon_id=None,
                 battle_random_roll=0.0,
                 dragon_wound_rolls={},
+                commander_capture_roll=1.0,
             )
 
 
@@ -363,7 +368,7 @@ def test_a_dragon_can_swing_an_otherwise_losing_fight(seeded_engine) -> None:
 
     with Session(seeded_engine) as session:
         tx = SqlAlchemyWorldTransaction(session)
-        result, event = resolve_battle_between_armies(
+        result, events = resolve_battle_between_armies(
             tx,
             attacker_army_id="attacker",
             defender_army_id="defender",
@@ -371,8 +376,10 @@ def test_a_dragon_can_swing_an_otherwise_losing_fight(seeded_engine) -> None:
             defender_dragon_id=None,
             battle_random_roll=0.0,
             dragon_wound_rolls={},
+            commander_capture_roll=1.0,
         )
-        tx.append_event(event)
+        for event in events:
+            tx.append_event(event)
         tx.commit()
 
     assert result.winner == "attacker"  # a 100-power army alone would be crushed by 1000
@@ -391,7 +398,7 @@ def test_a_losing_dragon_can_be_wounded(seeded_engine) -> None:
 
     with Session(seeded_engine) as session:
         tx = SqlAlchemyWorldTransaction(session)
-        result, event = resolve_battle_between_armies(
+        result, events = resolve_battle_between_armies(
             tx,
             attacker_army_id="attacker",
             defender_army_id="defender",
@@ -399,8 +406,10 @@ def test_a_losing_dragon_can_be_wounded(seeded_engine) -> None:
             defender_dragon_id="vermax",
             battle_random_roll=0.0,
             dragon_wound_rolls={"vermax": 0.0},  # worst possible roll for the loser
+            commander_capture_roll=1.0,
         )
-        tx.append_event(event)
+        for event in events:
+            tx.append_event(event)
         tx.commit()
 
     assert result.winner == "attacker"
@@ -428,6 +437,7 @@ def test_a_dragon_not_ridden_by_the_armys_commander_cannot_fight(seeded_engine) 
                 defender_dragon_id=None,
                 battle_random_roll=0.0,
                 dragon_wound_rolls={},
+                commander_capture_roll=1.0,
             )
 
 

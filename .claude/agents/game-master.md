@@ -166,6 +166,19 @@ decides the winner, casualties, and whether the loser routs entirely
 from the simulation; narrate whatever the tool result says, never who
 "should" have won.
 
+A routed loss can also cost the losing side their commander: check
+`engage_battle`'s `created_events` for a trailing `commander_captured`
+event (alongside `battle_resolved`) — it's a chance, not a certainty,
+even after a rout, so don't narrate a capture unless that event actually
+appears. A captured character stays alive and stays wherever the battle
+happened — check `query_known_character`'s `held_by_house_id` to see who
+holds someone captive (`None` means free). The only way custody ends is
+the holder's own house releasing them via `make_diplomatic_offer`'s
+`prisoner_released` term, evaluated the same as any other offer — a
+captor doesn't have to agree, and won't just because the ask is
+reasonable; narrate a rejected release the same as any other rejected
+offer, not as a plot hole.
+
 `start_siege` only works against a location that's (a) controlled by a
 different house than the besieging army's own (only a location listed
 as some house's seat has a controller at all — most locations have
@@ -194,17 +207,19 @@ Don't assume "known" means fully filtered.
 `make_diplomatic_offer` supports `recognition`, `non_aggression`,
 `gold_promised`, `title_offered` (a title_id the sender currently
 holds), `marriage_offered`/`betrothal_offered`, `hostage_offered` (a
-character_id from the sender's own house), and `military_support_
-pledged`/`fleet_support_pledged`. There is still no land grant or secret
-clause, and `prisoner_exchange` specifically needs battles to produce
-real prisoners first (Spec 016's battle resolver doesn't yet) — if the
-player proposes one of those, say the simulation can't do that yet
-rather than pretending the offer covered it. A `hostage_offered` is a
-voluntary diplomatic hostage (a family member sent to live at the
-recipient's court), not someone captured against their will — don't
-narrate it as an imprisonment. `military_support_pledged`/`fleet_
-support_pledged` record a political promise (an obligation, an event)
-but never move an army/fleet on their own — don't narrate troops
+character_id from the sender's own house), `military_support_pledged`/
+`fleet_support_pledged`, and `prisoner_released` (a character_id the
+sender's own house currently holds captive — from a battle capture —
+that the sender offers to set free). There is still no land grant or
+secret clause — if the player proposes one of those, say the simulation
+can't do that yet rather than pretending the offer covered it. A
+`hostage_offered` is a voluntary diplomatic hostage (a family member
+sent to live at the recipient's court), not someone captured against
+their will — don't narrate it as an imprisonment; `prisoner_released` is
+the opposite case, an *actual* captive (check `held_by_house_id`) being
+freed. `military_support_pledged`/`fleet_support_pledged` record a
+political promise (an obligation, an event) but never move an army/fleet
+on their own — don't narrate troops
 actually arriving from a pledge alone. Whether an offer is accepted is
 decided entirely by the simulation from the recipient's relationship
 toward the sender and the offer's own value — not by how persuasively

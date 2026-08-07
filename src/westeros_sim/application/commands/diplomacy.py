@@ -11,13 +11,14 @@ sender, and a successful offer writes it back, tied to the
 Every term with a real, checkable precondition (`gold_promised`'s
 solvency, §15; `title_offered`'s "you can't offer what you don't hold";
 `marriage_offered`/`betrothal_offered`'s "not already married";
-`hostage_offered`'s "they're actually yours to send") is validated
-*before* persuasion is even evaluated — none of it is a factor in the
-score, it's a precondition an impossible offer can't buy its way past
-with a good roll. Acceptance applies each accepted term's real effect
-immediately (`transfer`, `transfer_title`, `create_marriage`/
-`create_betrothal`, `send_hostage`) — no separate unresolved-promise
-ledger to track.
+`hostage_offered`'s "they're actually yours to send"; `prisoner_
+released`'s "your house actually holds them captive", Spec 023) is
+validated *before* persuasion is even evaluated — none of it is a
+factor in the score, it's a precondition an impossible offer can't buy
+its way past with a good roll. Acceptance applies each accepted term's
+real effect immediately (`transfer`, `transfer_title`, `create_marriage`/
+`create_betrothal`, `send_hostage`, `release_prisoner`) — no separate
+unresolved-promise ledger to track.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from westeros_sim.application.services.marriages import (
     create_marriage,
     get_active_marriage,
 )
+from westeros_sim.application.services.prisoners import release_prisoner
 from westeros_sim.application.services.relationships import (
     apply_relationship_change,
     get_relationship,
@@ -53,6 +55,7 @@ MARRIAGE_AFFECTION_GAIN = 25.0
 BETROTHAL_AFFECTION_GAIN = 10.0
 HOSTAGE_TRUST_GAIN = 12.0
 MILITARY_PLEDGE_OBLIGATION_GAIN = 15.0
+PRISONER_RELEASE_TRUST_GAIN = 18.0
 
 
 class MakeDiplomaticOfferHandler(CommandHandler[Command]):
@@ -123,6 +126,18 @@ class MakeDiplomaticOfferHandler(CommandHandler[Command]):
                 )
             if hostage_state.held_by_house_id is not None:
                 raise PreconditionError(f"{terms.hostage_offered!r} is already held elsewhere")
+
+        if terms.prisoner_released is not None:
+            prisoner_state = session.get(CharacterStateRow, terms.prisoner_released)
+            if (
+                sender.house_id is None
+                or prisoner_state is None
+                or not prisoner_state.alive
+                or prisoner_state.held_by_house_id != sender.house_id
+            ):
+                raise PreconditionError(
+                    f"{sender_id!r}'s house does not hold {terms.prisoner_released!r} captive"
+                )
 
         relationship = get_relationship(tx, recipient_id, sender_id)
         trust = relationship.trust if relationship else 0.0
@@ -278,6 +293,23 @@ class MakeDiplomaticOfferHandler(CommandHandler[Command]):
                 dimension="obligation",
                 delta=MILITARY_PLEDGE_OBLIGATION_GAIN,
                 reason=f"Pledged {what} support to {recipient_id}.",
+            )
+
+        if terms.prisoner_released is not None:
+            release_prisoner(
+                tx,
+                character_id=terms.prisoner_released,
+                releasing_house_id=sender.house_id,  # type: ignore[arg-type]
+                source_event=agreement_event,
+            )
+            apply_relationship_change(
+                tx,
+                source_event=agreement_event,
+                subject_id=recipient_id,
+                object_id=sender_id,
+                dimension="trust",
+                delta=PRISONER_RELEASE_TRUST_GAIN,
+                reason=f"{sender_id} released {terms.prisoner_released} back to freedom.",
             )
 
         return CommandResult(

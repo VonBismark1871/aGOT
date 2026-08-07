@@ -108,6 +108,7 @@ def query_known_character(game: GameSession, character_id: str) -> dict[str, Any
             "alive": _known_alive(session, game.player_character_id, character_id, state),
             "location_id": state.location_id if state else None,
             "health": state.health if state else None,
+            "held_by_house_id": state.held_by_house_id if state else None,
         }
 
 

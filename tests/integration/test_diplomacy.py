@@ -349,3 +349,33 @@ def test_accepted_military_pledge_creates_an_obligation(with_corlys) -> None:
         tx = SqlAlchemyWorldTransaction(session)
         jace_to_corlys = get_relationship(tx, "jacaerys", "corlys")
         assert jace_to_corlys.obligation > 0.0
+
+
+def test_accepted_prisoner_release_clears_custody(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+    with Session(with_corlys) as session:
+        state = session.get(CharacterStateRow, "corlys")
+        state.held_by_house_id = "house_targaryen"
+        session.commit()
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(
+            _offer(prisoner_released="corlys"), MakeDiplomaticOfferHandler(), tx
+        )
+        assert result.status == "success"
+
+    with Session(with_corlys) as session:
+        state = session.get(CharacterStateRow, "corlys")
+        assert state.held_by_house_id is None
+
+
+def test_prisoner_release_is_rejected_if_senders_house_does_not_hold_them(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        with pytest.raises(PreconditionError, match="does not hold"):
+            execute_command(
+                _offer(prisoner_released="corlys"), MakeDiplomaticOfferHandler(), tx
+            )

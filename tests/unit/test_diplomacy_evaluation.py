@@ -108,6 +108,16 @@ def test_offer_with_only_a_military_pledge_is_not_empty() -> None:
     assert OfferTerms(fleet_support_pledged=True).is_empty() is False
 
 
+def test_offer_with_only_a_prisoner_release_is_not_empty() -> None:
+    assert OfferTerms(prisoner_released="some_character").is_empty() is False
+
+
+def test_prisoner_release_contributes_to_proposal_utility() -> None:
+    without = proposal_utility(OfferTerms())
+    with_release = proposal_utility(OfferTerms(prisoner_released="some_character"))
+    assert with_release > without
+
+
 def test_a_generous_marriage_offer_can_overcome_mild_resentment() -> None:
     evaluation = evaluate_offer(
         OfferTerms(marriage_offered=True, recognition=True),

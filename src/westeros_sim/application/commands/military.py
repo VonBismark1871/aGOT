@@ -1,11 +1,13 @@
 """The `raise_army`, `move_army`, and `engage_battle` commands
-(docs/architecture.md §34-§36, §40, Implementation Spec 016).
+(docs/architecture.md §34-§36, §40, Implementation Spec 016; commander
+capture added Spec 023).
 
 `raise_army`/`move_army` delegate their bookkeeping to
 `application.services.military`, same split `travel`/`make_diplomatic_
 offer` use. `engage_battle` is the one command that draws from
 `SimulationRNG`'s `"battle"` stream (§8) — one roll for the fight itself,
-plus one more per participating dragon for wound risk — and hands the
+one more per participating dragon for wound risk, and one more for
+whether the losing side's routed commander is captured — and hands the
 rolls to `resolve_battle_between_armies`, which applies the deterministic
 domain formulas. Claude never picks a winner (§35).
 """
@@ -90,8 +92,9 @@ class EngageBattleHandler(CommandHandler[Command]):
             for dragon_id in (attacker_dragon_id, defender_dragon_id)
             if dragon_id is not None
         }
+        commander_capture_roll = stream.uniform(0.0, 1.0)
 
-        result, event = resolve_battle_between_armies(
+        result, events = resolve_battle_between_armies(
             tx,
             attacker_army_id=command.payload["attacker_army_id"],
             defender_army_id=command.payload["defender_army_id"],
@@ -99,16 +102,23 @@ class EngageBattleHandler(CommandHandler[Command]):
             defender_dragon_id=defender_dragon_id,
             battle_random_roll=battle_random_roll,
             dragon_wound_rolls=dragon_wound_rolls,
+            commander_capture_roll=commander_capture_roll,
         )
-        tx.append_event(event)
+        for event in events:
+            tx.append_event(event)
 
+        battle_event = events[0]
         rout_note = " The loser breaks and routs." if result.loser_routed else ""
-        observation = (
-            f"{event.payload[f'{result.winner}_army_id']} wins the battle at "
-            f"{event.location_id}.{rout_note}"
-        )
+        observations = [
+            f"{battle_event.payload[f'{result.winner}_army_id']} wins the battle at "
+            f"{battle_event.location_id}.{rout_note}"
+        ]
+        if len(events) > 1:
+            capture_event = events[1]
+            observations.append(f"{capture_event.payload['commander_id']} is captured.")
+
         return CommandResult(
             status="success",
-            observations=(observation,),
-            created_events=(event,),
+            observations=tuple(observations),
+            created_events=events,
         )

@@ -18,8 +18,10 @@ and `start_siege`/`query_known_siege` (Spec 022). Spec 020 adds no new
 tools — NPCs now pursue three more goal types (`improve_relationship`,
 `eliminate_rival`, `raise_army`) entirely through the strategic tick, the
 exact same commands these tools already expose, with no player action
-required. More tools are added by later specs as their domain systems
-land.
+required. Spec 023 adds no new tools either — `engage_battle` can now
+capture a routed loser's commander, and `make_diplomatic_offer` gained a
+`prisoner_released` term to free one, both through existing tools.
+More tools are added by later specs as their domain systems land.
 """
 
 from __future__ import annotations
@@ -54,7 +56,10 @@ def build_server(game: GameSession) -> MCPServer:
 
     @server.tool()
     def query_known_character(character_id: str) -> dict:
-        """Look up a character by id: name, sex, alive, location, health."""
+        """Look up a character by id: name, sex, alive, location, health,
+        and held_by_house_id (which house currently holds them captive —
+        a diplomatic hostage or a battle-captured commander — or None if
+        they're free)."""
         return queries.query_known_character(game, character_id)
 
     @server.tool()
@@ -133,6 +138,7 @@ def build_server(game: GameSession) -> MCPServer:
         hostage_offered: str | None = None,
         military_support_pledged: bool = False,
         fleet_support_pledged: bool = False,
+        prisoner_released: str | None = None,
     ) -> dict:
         """Propose terms to another character — combine any of:
         recognition (ask them to recognize your claim/legitimacy),
@@ -140,16 +146,19 @@ def build_server(game: GameSession) -> MCPServer:
         currently hold), marriage_offered/betrothal_offered (you and the
         recipient), hostage_offered (a character_id from your own house
         you'll send to live at their court), military_support_pledged,
-        fleet_support_pledged. Whether they accept is decided by the
-        simulation from their relationship toward you and the offer's
-        own value — not by how persuasively you phrase it. Every term
-        with a real precondition (can't offer gold you don't have, a
-        title you don't hold, marry someone already married, send a
-        hostage who isn't yours to send) is checked before the offer is
-        even evaluated. Acceptance applies every term's real effect
+        fleet_support_pledged, prisoner_released (a character_id your
+        house currently holds captive — from a battle capture — that
+        you're offering to set free). Whether they accept is decided by
+        the simulation from their relationship toward you and the
+        offer's own value — not by how persuasively you phrase it. Every
+        term with a real precondition (can't offer gold you don't have,
+        a title you don't hold, marry someone already married, send a
+        hostage who isn't yours to send, release a prisoner your house
+        doesn't actually hold) is checked before the offer is even
+        evaluated. Acceptance applies every term's real effect
         immediately: gold moves, the title transfers, the marriage/
-        betrothal is recorded, the hostage relocates — and adjusts
-        relationships accordingly."""
+        betrothal is recorded, the hostage relocates, the prisoner is
+        freed — and adjusts relationships accordingly."""
         return commands.make_diplomatic_offer(
             game,
             recipient_id,
@@ -162,6 +171,7 @@ def build_server(game: GameSession) -> MCPServer:
             hostage_offered=hostage_offered,
             military_support_pledged=military_support_pledged,
             fleet_support_pledged=fleet_support_pledged,
+            prisoner_released=prisoner_released,
         )
 
     @server.tool()
@@ -211,7 +221,10 @@ def build_server(game: GameSession) -> MCPServer:
         armies must belong to different houses. A dragon may join either
         side only if it's ridden by that army's own commander and
         present at the same location. The simulation decides the
-        winner — not you."""
+        winner — not you. If the losing side breaks and routs, their
+        commander (if any) risks being captured — held by the winning
+        house (query_known_character's held_by_house_id) until released,
+        e.g. through make_diplomatic_offer's prisoner_released term."""
         return commands.engage_battle(
             game,
             attacker_army_id,

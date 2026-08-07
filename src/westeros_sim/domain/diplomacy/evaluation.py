@@ -56,6 +56,8 @@ def proposal_utility(terms: OfferTerms) -> float:
         utility += 20.0
     if terms.fleet_support_pledged:
         utility += 15.0
+    if terms.prisoner_released is not None:
+        utility += 22.0
     return utility
 
 

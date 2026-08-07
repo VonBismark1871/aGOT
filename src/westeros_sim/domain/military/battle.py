@@ -11,9 +11,9 @@ never picks a winner (§35: "Claude описывает бой после рез�
 определяет победителя.") — it only narrates whatever this returns.
 
 Terrain, weather, and fortifications (§35's own input list) are folded
-into `attacker_power`/`defender_power` by whoever calls this — sieges,
-which would give fortifications a real mechanic instead of a flat bonus,
-are explicitly a later spec (§95).
+into `attacker_power`/`defender_power` by whoever calls this — sieges use
+this same resolver, folding a location's fortification into the
+defender's side (Implementation Spec 022).
 """
 
 from __future__ import annotations
@@ -37,12 +37,23 @@ MORALE_LOSS_BASE_PENALTY = 0.25
 MORALE_LOSS_MARGIN_PENALTY = 0.2
 """Additional morale lost by the loser, scaled by how lopsided the fight was."""
 
+COMMANDER_CAPTURE_BASE_CHANCE = 0.35
+COMMANDER_CAPTURE_MARGIN_BONUS = 0.4
+"""Only relevant once the loser has already routed — an orderly
+withdrawal keeps a commander with their army; a broken rout risks
+leaving them behind. Scales with `margin`, the same lopsidedness figure
+`resolve_battle` already uses for casualties (Implementation Spec 023)."""
+
 
 @dataclass(frozen=True)
 class BattleResult:
     winner: Side
     power_ratio: float
     """`attacker_power / (attacker_power + defender_power)`, before the random roll."""
+    margin: float
+    """How lopsided the fight was, `0.0` (even) to `1.0` (total
+    mismatch) — the same figure casualty fractions and `loser_routed`
+    are derived from, exposed for `resolve_commander_capture`."""
     attacker_casualty_fraction: float
     defender_casualty_fraction: float
     attacker_morale_change: float
@@ -51,6 +62,18 @@ class BattleResult:
     """True if the losing side's rout threshold was crossed — a future
     system may use this to actually flee the army rather than hold the
     field; Spec 016 only reports it."""
+
+
+def resolve_commander_capture(*, loser_routed: bool, margin: float, random_roll: float) -> bool:
+    """`True` if the losing side's commander is captured rather than
+    escaping with the army. Only possible once `loser_routed` — an
+    orderly retreat never risks it. `random_roll` is drawn from
+    `SimulationRNG`'s `"battle"` stream by the caller (§8), same
+    convention as `resolve_battle`'s own roll."""
+    if not loser_routed:
+        return False
+    chance = min(1.0, COMMANDER_CAPTURE_BASE_CHANCE + COMMANDER_CAPTURE_MARGIN_BONUS * margin)
+    return random_roll < chance
 
 
 def resolve_battle(
@@ -89,6 +112,7 @@ def resolve_battle(
     return BattleResult(
         winner=winner,
         power_ratio=power_ratio,
+        margin=margin,
         attacker_casualty_fraction=attacker_casualty_fraction,
         defender_casualty_fraction=defender_casualty_fraction,
         attacker_morale_change=attacker_morale_change,

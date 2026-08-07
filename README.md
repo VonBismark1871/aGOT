@@ -150,6 +150,21 @@ sequence):
   it after 90 days of `advance_time`, alongside the rest of the world
   — an autonomous plot, a character's journey — still running
   undisturbed in the same call.
+- **Spec 023 — Battle Captures and Prisoner Exchange**: a routed loser's
+  commander can now be captured — a chance, not a certainty, drawn from
+  the same `"battle"` RNG stream `engage_battle` already uses, alongside
+  the fight itself and each dragon's wound check. Capture writes
+  `character_state.held_by_house_id`, the same field a diplomatic
+  hostage or captured spy already uses; `make_diplomatic_offer` gained a
+  `prisoner_released` term — release a captive your own house holds — as
+  real prisoner exchange for the term diplomacy previously only
+  documented as a gap. Release still goes through the ordinary
+  persuasion pipeline, not an automatic freebie. Verified end to end:
+  House Velaryon overwhelming Aemond Targaryen's token force captures
+  him (`commander_captured`, `held_by_house_id` set); a `prisoner_
+  released` offer for him is correctly rejected, since there's no
+  built-up trust between them to draw on — the same mechanism gating
+  every other diplomatic offer.
 
 ## Playing
 

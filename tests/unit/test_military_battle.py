@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from westeros_sim.domain.military.battle import resolve_battle
+from westeros_sim.domain.military.battle import resolve_battle, resolve_commander_capture
 
 
 def test_equal_powers_and_zero_roll_favors_the_attacker() -> None:
@@ -66,3 +66,34 @@ def test_negative_power_is_rejected() -> None:
 def test_defender_can_win_a_battle_with_zero_attacker_power() -> None:
     result = resolve_battle(attacker_power=0.0, defender_power=50.0, random_roll=0.0)
     assert result.winner == "defender"
+
+
+def test_a_lopsided_battle_reports_a_margin_close_to_one() -> None:
+    result = resolve_battle(attacker_power=1000.0, defender_power=10.0, random_roll=0.0)
+    assert result.margin > 0.9
+
+
+def test_an_even_battle_reports_a_margin_of_zero() -> None:
+    result = resolve_battle(attacker_power=100.0, defender_power=100.0, random_roll=0.0)
+    assert result.margin == 0.0
+
+
+def test_commander_capture_is_impossible_without_a_rout() -> None:
+    assert resolve_commander_capture(loser_routed=False, margin=1.0, random_roll=0.0) is False
+
+
+def test_commander_capture_can_happen_after_a_rout() -> None:
+    assert resolve_commander_capture(loser_routed=True, margin=1.0, random_roll=0.0) is True
+
+
+def test_commander_capture_is_not_certain_after_a_rout() -> None:
+    assert resolve_commander_capture(loser_routed=True, margin=1.0, random_roll=0.99) is False
+
+
+def test_commander_capture_chance_grows_with_margin() -> None:
+    low_margin_capture = resolve_commander_capture(loser_routed=True, margin=0.0, random_roll=0.5)
+    high_margin_capture = resolve_commander_capture(
+        loser_routed=True, margin=1.0, random_roll=0.5
+    )
+    assert low_margin_capture is False
+    assert high_margin_capture is True

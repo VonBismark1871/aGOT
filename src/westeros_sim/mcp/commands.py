@@ -87,6 +87,7 @@ def make_diplomatic_offer(
     hostage_offered: str | None = None,
     military_support_pledged: bool = False,
     fleet_support_pledged: bool = False,
+    prisoner_released: str | None = None,
 ) -> dict[str, Any]:
     command = Command(
         command_id=f"cmd_{uuid.uuid4().hex}",
@@ -105,6 +106,7 @@ def make_diplomatic_offer(
                 "hostage_offered": hostage_offered,
                 "military_support_pledged": military_support_pledged,
                 "fleet_support_pledged": fleet_support_pledged,
+                "prisoner_released": prisoner_released,
             },
         },
     )
