@@ -22,6 +22,7 @@ from westeros_sim.application.services.memory import (
     list_memories,
     retrieve_relevant_memories,
 )
+from westeros_sim.application.services.movement import load_route_graph, start_travel
 from westeros_sim.application.services.relationships import (
     apply_relationship_change,
     get_relationship,
@@ -37,6 +38,8 @@ __all__ = [
     "get_relationship",
     "get_relationship_history",
     "list_memories",
+    "load_route_graph",
     "record_belief",
     "retrieve_relevant_memories",
+    "start_travel",
 ]

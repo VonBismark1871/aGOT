@@ -43,15 +43,28 @@ class ScenarioOverrides(pydantic.BaseModel):
     `scenarios.loader.load_scenario`."""
 
 
-class ScenarioGoals(pydantic.BaseModel):
-    """Reserved for Implementation Spec 010 (NPC goal system). Parsed and
-    validated now so scenario authors can write the format; the loader
-    does not yet apply it to any campaign table."""
+class GoalSeed(pydantic.BaseModel):
+    """A starting `Goal` (docs/architecture.md §12) for one in-play
+    character. `type: "be_at"` with `target_id` set to a location is the
+    only goal type the strategic tick (Spec 014) currently knows how to
+    act on — see `simulation.ticks`."""
 
     model_config = pydantic.ConfigDict(extra="forbid")
 
-    goals: tuple[dict, ...] = ()
-    """Shape is fixed once Implementation Spec 010 defines the Goal model."""
+    id: str
+    character_id: str
+    type: str
+    target_id: str | None = None
+    priority: float = pydantic.Field(ge=0.0, le=1.0)
+    utility: float = pydantic.Field(ge=0.0, le=1.0)
+
+
+class ScenarioGoals(pydantic.BaseModel):
+    """docs/architecture.md §12, Implementation Spec 010/014."""
+
+    model_config = pydantic.ConfigDict(extra="forbid")
+
+    goals: tuple[GoalSeed, ...] = ()
 
 
 class ClaimSeed(pydantic.BaseModel):

@@ -3786,6 +3786,26 @@ This repository currently implements, in order:
   `diplomatic_agreement` event. Verified against §78's own worked
   example end to end, including through the registered MCP tool.
 
-No gameplay logic yet beyond movement/diplomacy — Specs 014+ build
-autonomous simulation, economy, and military on top of this foundation,
-in the order listed in §95.
+- **Implementation Spec 014 — Autonomous Simulation** (§95): the
+  strategic tick (`simulation/ticks.py`) — every `STRATEGIC_TICK_INTERVAL_
+  DAYS` (3), each character named in the tick's payload gets their active
+  `"be_at"` goals evaluated via Spec 010's `evaluate_candidate_actions`;
+  the top-scoring reachable candidate starts them traveling (via
+  `application.services.movement.start_travel`, factored out of the
+  `travel` command so NPCs move by exactly the same rules the player
+  does), and the tick reschedules itself — the world keeps evolving
+  whether or not the player is watching (§86's own framing). Only one
+  autonomous action type is wired up (§10 asked for "3-5"): a `"be_at"`
+  goal toward an unreached, routable location. `initial_goals.yaml`
+  (reserved since Spec 005) is real now: Addam of Hull starts at Hull
+  with a goal to reach Jace at Dragonstone, two hops away by the travel
+  graph. Verified end to end against the real scenario: advancing 30
+  days with no other player command moves Addam from Hull to Dragonstone
+  entirely on his own — §86's Definition of Done, almost verbatim.
+  `important` vs `cheap` actor tiers (§13) aren't split yet — every
+  character with an active goal shares the one 3-day cadence; a real
+  follow-up once the roster is large enough for that to matter.
+
+No gameplay logic yet beyond movement/diplomacy/autonomy — Specs 015+
+build economy and military on top of this foundation, in the order
+listed in §95.

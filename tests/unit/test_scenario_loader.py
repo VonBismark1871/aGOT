@@ -55,7 +55,12 @@ def lore_path(tmp_path):
 
 
 def _write_scenario(
-    scenario_dir, *, overrides_yaml: str, titles_yaml: str = "", knowledge_yaml: str = ""
+    scenario_dir,
+    *,
+    overrides_yaml: str,
+    titles_yaml: str = "",
+    knowledge_yaml: str = "",
+    goals_yaml: str = "",
 ) -> None:
     _write(
         scenario_dir / "scenario.yaml",
@@ -71,6 +76,8 @@ def _write_scenario(
     )
     if knowledge_yaml:
         _write(scenario_dir / "initial_knowledge.yaml", knowledge_yaml)
+    if goals_yaml:
+        _write(scenario_dir / "initial_goals.yaml", goals_yaml)
 
 
 def test_load_scenario_parses_manifest_and_overrides(tmp_path) -> None:
@@ -330,3 +337,96 @@ def test_duplicate_claim_id_is_rejected(tmp_path, lore_path) -> None:
     with pytest.raises(ScenarioValidationError) as exc_info:
         bootstrap_campaign_from_scenario(scenario_dir, lore_path, engine)
     assert any("duplicate claim id" in e for e in exc_info.value.errors)
+
+
+def test_goals_are_seeded_and_schedule_a_strategic_tick(tmp_path, lore_path) -> None:
+    scenario_dir = tmp_path / "scenario"
+    _write_scenario(
+        scenario_dir,
+        overrides_yaml=_BASE_OVERRIDES,
+        goals_yaml=(
+            "goals:\n"
+            "  - id: goal_jace_be_at_kings_landing\n"
+            "    character_id: jacaerys_velaryon\n"
+            "    type: be_at\n"
+            "    target_id: kings_landing\n"
+            "    priority: 0.5\n"
+            "    utility: 0.5\n"
+        ),
+    )
+    campaign_path = tmp_path / "campaign.sqlite"
+    engine = create_campaign_engine(campaign_path)
+    bootstrap_campaign_from_scenario(scenario_dir, lore_path, engine)
+
+    from westeros_sim.persistence.models.goals import GoalRow
+    from westeros_sim.persistence.models.scheduled_events import ScheduledEventRow
+
+    with Session(engine) as session:
+        goal = session.get(GoalRow, "goal_jace_be_at_kings_landing")
+        assert goal is not None
+        assert goal.target_id == "kings_landing"
+
+        ticks = session.execute(
+            select(ScheduledEventRow).where(ScheduledEventRow.type == "strategic_tick")
+        ).scalars().all()
+        assert len(ticks) == 1
+        assert ticks[0].payload["character_ids"] == ["jacaerys_velaryon"]
+
+
+def test_no_goals_means_no_strategic_tick_is_scheduled(tmp_path, lore_path) -> None:
+    scenario_dir = tmp_path / "scenario"
+    _write_scenario(scenario_dir, overrides_yaml=_BASE_OVERRIDES)
+    campaign_path = tmp_path / "campaign.sqlite"
+    engine = create_campaign_engine(campaign_path)
+    bootstrap_campaign_from_scenario(scenario_dir, lore_path, engine)
+
+    from westeros_sim.persistence.models.scheduled_events import ScheduledEventRow
+
+    with Session(engine) as session:
+        ticks = session.execute(
+            select(ScheduledEventRow).where(ScheduledEventRow.type == "strategic_tick")
+        ).scalars().all()
+        assert ticks == []
+
+
+def test_goal_for_character_not_in_overrides_is_rejected(tmp_path, lore_path) -> None:
+    scenario_dir = tmp_path / "scenario"
+    _write_scenario(
+        scenario_dir,
+        overrides_yaml=_BASE_OVERRIDES,
+        goals_yaml=(
+            "goals:\n"
+            "  - id: goal_bad\n"
+            "    character_id: nobody_in_play\n"
+            "    type: be_at\n"
+            "    target_id: kings_landing\n"
+            "    priority: 0.5\n"
+            "    utility: 0.5\n"
+        ),
+    )
+    campaign_path = tmp_path / "campaign.sqlite"
+    engine = create_campaign_engine(campaign_path)
+    with pytest.raises(ScenarioValidationError) as exc_info:
+        bootstrap_campaign_from_scenario(scenario_dir, lore_path, engine)
+    assert any("is not in overrides.characters" in e for e in exc_info.value.errors)
+
+
+def test_be_at_goal_without_target_id_is_rejected(tmp_path, lore_path) -> None:
+    scenario_dir = tmp_path / "scenario"
+    _write_scenario(
+        scenario_dir,
+        overrides_yaml=_BASE_OVERRIDES,
+        goals_yaml=(
+            "goals:\n"
+            "  - id: goal_bad\n"
+            "    character_id: jacaerys_velaryon\n"
+            "    type: be_at\n"
+            "    priority: 0.5\n"
+            "    utility: 0.5\n"
+        ),
+    )
+    campaign_path = tmp_path / "campaign.sqlite"
+    engine = create_campaign_engine(campaign_path)
+    with pytest.raises(ScenarioValidationError) as exc_info:
+        bootstrap_campaign_from_scenario(scenario_dir, lore_path, engine)
+    assert any("needs target_id" in e for e in exc_info.value.errors)

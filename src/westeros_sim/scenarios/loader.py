@@ -28,11 +28,18 @@ from westeros_sim.lore.loader import open_lore_engine
 from westeros_sim.persistence.engine import bootstrap_campaign
 from westeros_sim.persistence.invariants import check_invariants
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
+from westeros_sim.persistence.models.goals import GoalRow
 from westeros_sim.persistence.models.knowledge import BeliefRow, ClaimRow
 from westeros_sim.persistence.models.locations import LocationRow
 from westeros_sim.persistence.models.routes import RouteRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
-from westeros_sim.scenarios.schemas import ScenarioKnowledge, ScenarioManifest, ScenarioOverrides
+from westeros_sim.scenarios.schemas import (
+    ScenarioGoals,
+    ScenarioKnowledge,
+    ScenarioManifest,
+    ScenarioOverrides,
+)
+from westeros_sim.simulation.ticks import schedule_next_strategic_tick
 
 
 class ScenarioValidationError(Exception):
@@ -48,6 +55,7 @@ class Scenario:
     manifest: ScenarioManifest
     overrides: ScenarioOverrides
     knowledge: ScenarioKnowledge
+    goals: ScenarioGoals
 
 
 def load_scenario(scenario_dir: Path) -> Scenario:
@@ -61,7 +69,11 @@ def load_scenario(scenario_dir: Path) -> Scenario:
     knowledge_raw = _read_yaml(knowledge_path) if knowledge_path.exists() else {}
     knowledge = ScenarioKnowledge.model_validate(knowledge_raw)
 
-    return Scenario(manifest=manifest, overrides=overrides, knowledge=knowledge)
+    goals_path = scenario_dir / "initial_goals.yaml"
+    goals_raw = _read_yaml(goals_path) if goals_path.exists() else {}
+    goals = ScenarioGoals.model_validate(goals_raw)
+
+    return Scenario(manifest=manifest, overrides=overrides, knowledge=knowledge, goals=goals)
 
 
 def bootstrap_campaign_from_scenario(
@@ -171,6 +183,26 @@ def bootstrap_campaign_from_scenario(
                 )
             )
 
+        for goal in scenario.goals.goals:
+            session.add(
+                GoalRow(
+                    id=goal.id,
+                    character_id=goal.character_id,
+                    type=goal.type,
+                    target_id=goal.target_id,
+                    priority=goal.priority,
+                    utility=goal.utility,
+                )
+            )
+
+        if scenario.goals.goals:
+            active_character_ids = sorted({g.character_id for g in scenario.goals.goals})
+            schedule_next_strategic_tick(
+                session,
+                after=scenario.manifest.base_date,
+                character_ids=active_character_ids,
+            )
+
         session.flush()
         violations = check_invariants(session)
         if violations:
@@ -249,5 +281,24 @@ def _validate_scenario(
                 f"initial_knowledge.yaml: belief references unknown claim_id "
                 f"{belief.claim_id!r}"
             )
+
+    goal_ids: set[str] = set()
+    for goal in scenario.goals.goals:
+        if goal.id in goal_ids:
+            errors.append(f"initial_goals.yaml: duplicate goal id {goal.id!r}")
+        goal_ids.add(goal.id)
+        if goal.character_id not in scenario.overrides.characters:
+            errors.append(
+                f"initial_goals.yaml: goal {goal.id!r} character_id "
+                f"{goal.character_id!r} is not in overrides.characters"
+            )
+        if goal.type == "be_at":
+            if goal.target_id is None:
+                errors.append(f"initial_goals.yaml: goal {goal.id!r} type be_at needs target_id")
+            elif goal.target_id not in lore_locations:
+                errors.append(
+                    f"initial_goals.yaml: goal {goal.id!r} has unknown target_id "
+                    f"{goal.target_id!r}"
+                )
 
     return errors

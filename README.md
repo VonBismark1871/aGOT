@@ -54,6 +54,10 @@ sequence):
 - **Spec 013 — Diplomacy**: `make_diplomatic_offer` — deterministic
   acceptance from relationship + offer value + an RNG roll, the first
   command that actually changes relationships.
+- **Spec 014 — Autonomous Simulation**: the strategic tick — NPCs with a
+  `"be_at"` goal travel toward it on their own, every 3 days, with no
+  player command. Verified: 30 days of silence moves Addam of Hull from
+  Hull to Dragonstone unassisted.
 
 ## Playing
 

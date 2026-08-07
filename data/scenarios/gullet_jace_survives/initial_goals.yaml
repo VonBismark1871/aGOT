@@ -1,4 +1,14 @@
-# Reserved for Implementation Spec 010 (NPC goal system) — see
-# westeros_sim.scenarios.schemas.ScenarioGoals. Not yet applied to any
-# campaign table.
-goals: []
+# docs/architecture.md §12, §86: what happens if the player does nothing
+# for a month. Addam of Hull wants to reach Jace at Dragonstone to offer
+# Seasmoke's service to the black cause — he starts at Hull, two hops
+# away by the travel graph (routes.yaml: hull -> driftmark -> dragonstone).
+# The strategic tick (every 3 days, Implementation Spec 014) is what
+# actually acts on this; nothing here executes it directly.
+
+goals:
+  - id: goal_addam_reach_dragonstone
+    character_id: addam_of_hull
+    type: be_at
+    target_id: dragonstone
+    priority: 0.7
+    utility: 0.6

@@ -12,6 +12,13 @@ Three modes in one command, selected by `payload`:
 Time advances one day at a time so a scheduled event due partway through
 a multi-day request still fires on the right day, not all at once at the
 end.
+
+Also processes `"strategic_tick"` events (Implementation Spec 014),
+rescheduling the next one so the world keeps evolving whether or not the
+player is watching (§86). Unlike a travel arrival, a background NPC
+action doesn't count as an `until_interruption` stop by itself — the
+player asked to skip ahead to something that concerns *them*, not to see
+every NPC's every move; it still shows up in event history via a query.
 """
 
 from __future__ import annotations
@@ -30,6 +37,7 @@ from westeros_sim.persistence.models.characters import CharacterStateRow
 from westeros_sim.persistence.models.scheduled_events import ScheduledEventRow
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
 from westeros_sim.simulation.scheduler import pop_due_events
+from westeros_sim.simulation.ticks import run_strategic_tick, schedule_next_strategic_tick
 
 MAX_INTERRUPTION_LOOKAHEAD_DAYS = 3650
 
@@ -74,6 +82,15 @@ class AdvanceTimeHandler(CommandHandler[Command]):
                     observations.append(note)
                     if until_interruption:
                         interruptions.append(note)
+                elif scheduled.type == "strategic_tick":
+                    character_ids = scheduled.payload["character_ids"]
+                    tick_events = run_strategic_tick(tx, character_ids)
+                    created_events.extend(tick_events)
+                    # the world keeps moving whether or not the player is
+                    # watching (§86) — a tick reschedules itself
+                    schedule_next_strategic_tick(
+                        session, after=current_date, character_ids=character_ids
+                    )
                 else:  # pragma: no cover - no other scheduled event types exist yet
                     raise PreconditionError(f"unknown scheduled event type {scheduled.type!r}")
 
