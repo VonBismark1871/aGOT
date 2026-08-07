@@ -37,6 +37,7 @@ from westeros_sim.persistence.models.knowledge import BeliefRow, ClaimRow
 from westeros_sim.persistence.models.locations import LocationRow
 from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.models.routes import RouteRow
+from westeros_sim.persistence.models.secrets import SecretRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
 from westeros_sim.scenarios.schemas import (
     ScenarioArmies,
@@ -44,6 +45,7 @@ from westeros_sim.scenarios.schemas import (
     ScenarioKnowledge,
     ScenarioManifest,
     ScenarioOverrides,
+    ScenarioSecrets,
 )
 from westeros_sim.simulation.ticks import schedule_next_strategic_tick
 from westeros_sim.simulation.upkeep import schedule_next_monthly_upkeep
@@ -64,6 +66,7 @@ class Scenario:
     knowledge: ScenarioKnowledge
     goals: ScenarioGoals
     armies: ScenarioArmies
+    secrets: ScenarioSecrets
 
 
 def load_scenario(scenario_dir: Path) -> Scenario:
@@ -85,8 +88,13 @@ def load_scenario(scenario_dir: Path) -> Scenario:
     armies_raw = _read_yaml(armies_path) if armies_path.exists() else {}
     armies = ScenarioArmies.model_validate(armies_raw)
 
+    secrets_path = scenario_dir / "initial_secrets.yaml"
+    secrets_raw = _read_yaml(secrets_path) if secrets_path.exists() else {}
+    secrets = ScenarioSecrets.model_validate(secrets_raw)
+
     return Scenario(
-        manifest=manifest, overrides=overrides, knowledge=knowledge, goals=goals, armies=armies
+        manifest=manifest, overrides=overrides, knowledge=knowledge, goals=goals,
+        armies=armies, secrets=secrets,
     )
 
 
@@ -268,6 +276,17 @@ def bootstrap_campaign_from_scenario(
                 )
             )
 
+        for secret in scenario.secrets.secrets:
+            session.add(
+                SecretRow(
+                    id=secret.id,
+                    subject_id=secret.subject_id,
+                    predicate=secret.predicate,
+                    value=secret.value,
+                    description=secret.description,
+                )
+            )
+
         for goal in scenario.goals.goals:
             session.add(
                 GoalRow(
@@ -436,6 +455,17 @@ def _validate_scenario(
             errors.append(
                 f"initial_armies.yaml: army {army.id!r} has unknown "
                 f"commander_character_id {army.commander_character_id!r}"
+            )
+
+    secret_ids: set[str] = set()
+    for secret in scenario.secrets.secrets:
+        if secret.id in secret_ids:
+            errors.append(f"initial_secrets.yaml: duplicate secret id {secret.id!r}")
+        secret_ids.add(secret.id)
+        if secret.subject_id not in lore_characters:
+            errors.append(
+                f"initial_secrets.yaml: secret {secret.id!r} has unknown "
+                f"subject_id {secret.subject_id!r}"
             )
 
     return errors

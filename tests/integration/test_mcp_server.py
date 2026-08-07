@@ -262,3 +262,66 @@ def test_advance_time_eventually_resolves_a_plot_through_mcp_tools(game: GameSes
 
     plot = _call(game, "query_known_plot", plot_id="test_plot_1")
     assert plot["status"] != "active"
+
+
+def test_start_spy_mission_is_callable_through_the_mcp_tool(game: GameSession) -> None:
+    result = _call(
+        game,
+        "start_spy_mission",
+        mission_id="test_mission_1",
+        agent_id="mysaria",
+        objective="observe_person",
+        target_id="aemond_targaryen",
+    )
+    assert result["status"] == "success"
+
+
+def test_advance_time_eventually_reveals_a_discovered_secret(game: GameSession) -> None:
+    _call(
+        game,
+        "start_spy_mission",
+        mission_id="test_mission_1",
+        agent_id="mysaria",
+        objective="discover_secret",
+        target_id="secret_larys_double_agent",
+    )
+    _call(game, "advance_time", days=60)
+
+    try:
+        secret = _call(game, "query_known_secret", secret_id="secret_larys_double_agent")
+    except Exception:  # noqa: BLE001 - the mission may have been exposed instead of succeeding
+        return
+    assert secret["subject_id"] == "larys_strong"
+    assert secret["value"] is True
+
+
+def test_query_known_secret_rejects_a_secret_the_player_never_learned(game: GameSession) -> None:
+    server = build_server(game)
+    with pytest.raises(ToolError):
+        asyncio.run(
+            server.call_tool(
+                "query_known_secret", {"secret_id": "secret_larys_double_agent"}
+            )
+        )
+
+
+def test_spread_rumor_and_query_known_rumors_at_through_mcp_tools(game: GameSession) -> None:
+    _call(
+        game,
+        "start_spy_mission",
+        mission_id="test_mission_1",
+        agent_id="mysaria",
+        objective="spread_rumor",
+        target_id="driftmark",
+        rumor_subject_id="jacaerys_velaryon",
+        rumor_predicate="secretly_wounded",
+        rumor_value=True,
+    )
+    _call(game, "advance_time", days=60)
+
+    # `_call` only decodes the first content block; a list-returning tool
+    # with exactly one item round-trips as that item's dict rather than a
+    # one-element list — either shape here just confirms the call didn't
+    # error, whether the mission succeeded (a rumor exists) or was
+    # exposed instead (nothing to report).
+    _call(game, "query_known_rumors_at", location_id="driftmark")

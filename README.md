@@ -95,6 +95,17 @@ sequence):
   full progress only means one final attempt is made, which can still
   fail. `query_known_plot` only answers for a plot the player sponsors
   or participates in — there's no way to see anyone else's plots.
+- **Spec 019 — Espionage, Secrets, and Rumors**: `start_spy_mission`
+  covers 5 of 7 espionage objectives with real effects —
+  `discover_army`, `discover_secret`, `observe_person`, `sabotage`,
+  `spread_rumor` — each delivering its result directly in the completion
+  event. `Secret`/`SecretKnowledge` stay a genuinely separate table from
+  `Claim`/`Belief`: no tool can list what secrets exist, only look up
+  one the querying character already learned. An exposed spy risks
+  capture, reusing the same `held_by_house_id` field a diplomatic
+  hostage uses. `intercept_letters`/`recruit_agent` are rejected rather
+  than faked. This completes the diplomacy/intrigue/espionage work built
+  past the original 16-spec plan.
 
 ## Playing
 

@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from westeros_sim.application.commands.advance_time import AdvanceTimeHandler
 from westeros_sim.application.commands.base import Command, execute_command
 from westeros_sim.application.commands.diplomacy import MakeDiplomaticOfferHandler
+from westeros_sim.application.commands.espionage import StartSpyMissionHandler
 from westeros_sim.application.commands.intrigue import StartAssassinationPlotHandler
 from westeros_sim.application.commands.military import (
     EngageBattleHandler,
@@ -214,4 +215,36 @@ def start_assassination_plot(
     with Session(game.engine) as session:
         tx = SqlAlchemyWorldTransaction(session)
         result = execute_command(command, StartAssassinationPlotHandler(), tx)
+    return result.model_dump(mode="json")
+
+
+def start_spy_mission(
+    game: GameSession,
+    mission_id: str,
+    agent_id: str,
+    objective: str,
+    target_id: str,
+    *,
+    rumor_subject_id: str | None = None,
+    rumor_predicate: str | None = None,
+    rumor_value: bool | None = None,
+) -> dict[str, Any]:
+    command = Command(
+        command_id=f"cmd_{uuid.uuid4().hex}",
+        type="start_spy_mission",
+        actor_id=game.player_character_id,
+        idempotency_key=f"idem_{uuid.uuid4().hex}",
+        payload={
+            "mission_id": mission_id,
+            "agent_id": agent_id,
+            "objective": objective,
+            "target_id": target_id,
+            "rumor_subject_id": rumor_subject_id,
+            "rumor_predicate": rumor_predicate,
+            "rumor_value": rumor_value,
+        },
+    )
+    with Session(game.engine) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(command, StartSpyMissionHandler(), tx)
     return result.model_dump(mode="json")

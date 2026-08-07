@@ -9,9 +9,11 @@ by whoever launches the server (`westeros mcp serve`, Spec 008's
 
 This toolset is intentionally small (§39: "не давать Claude 100
 инструментов"): four read-only/action tools plus `make_diplomatic_offer`
-(Spec 013) and `raise_army`/`move_army`/`engage_battle`/`query_known_army`
-(Spec 016). More are added by later specs as their domain systems land —
-`speak_to`, `issue_order`, and so on.
+(Spec 013), `raise_army`/`move_army`/`engage_battle`/`query_known_army`
+(Spec 016), `start_assassination_plot`/`query_known_plot` (Spec 018),
+and `start_spy_mission`/`query_known_secret`/`query_known_rumors_at`
+(Spec 019). More are added by later specs as their domain systems
+land — `speak_to`, `issue_order`, and so on.
 """
 
 from __future__ import annotations
@@ -68,6 +70,19 @@ def build_server(game: GameSession) -> MCPServer:
         look up a plot you have no part in — there is no way to see
         someone else's secret plots."""
         return queries.query_known_plot(game, plot_id)
+
+    @server.tool()
+    def query_known_secret(secret_id: str) -> dict:
+        """Check a secret's truth — but only one you've actually learned
+        (via a succeeded discover_secret mission). There is no way to
+        browse what secrets exist."""
+        return queries.query_known_secret(game, secret_id)
+
+    @server.tool()
+    def query_known_rumors_at(location_id: str) -> list:
+        """Every rumor currently circulating at a location — public to
+        anyone there."""
+        return queries.query_known_rumors_at(game, location_id)
 
     @server.tool()
     def travel(destination_id: str, mode: str | None = None) -> dict:
@@ -207,6 +222,37 @@ def build_server(game: GameSession) -> MCPServer:
         is optional. Use query_known_plot to check on it."""
         return commands.start_assassination_plot(
             game, plot_id, target_id, participant_ids=participant_ids, resources=resources
+        )
+
+    @server.tool()
+    def start_spy_mission(
+        mission_id: str,
+        agent_id: str,
+        objective: str,
+        target_id: str,
+        rumor_subject_id: str | None = None,
+        rumor_predicate: str | None = None,
+        rumor_value: bool | None = None,
+    ) -> dict:
+        """Send agent_id on a mission. objective is one of:
+        discover_army, discover_secret, observe_person, sabotage,
+        spread_rumor (target_id: an army_id, secret_id, character_id,
+        army_id, or location_id respectively). spread_rumor also needs
+        rumor_subject_id/rumor_predicate/rumor_value — the claim you
+        want believed at target_id, true or false. Like a plot, this
+        takes time (advance_time to progress it) and can be exposed
+        before completing; the agent risks capture on exposure. Use
+        query_known_secret/query_known_rumors_at to see what a
+        succeeded mission actually turned up."""
+        return commands.start_spy_mission(
+            game,
+            mission_id,
+            agent_id,
+            objective,
+            target_id,
+            rumor_subject_id=rumor_subject_id,
+            rumor_predicate=rumor_predicate,
+            rumor_value=rumor_value,
         )
 
     return server

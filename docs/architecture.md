@@ -3958,3 +3958,51 @@ freedom, not just the MVP loop.
   the registered MCP tools, interleaved correctly with the existing
   strategic tick and monthly upkeep firing in the same `advance_time`
   call.
+
+- **Implementation Spec 019 — Espionage, Secrets, and Rumors** (§16,
+  §19, §38): `Secret`/`SecretKnowledge` (`domain/knowledge/secrets.py`)
+  are structurally the same shape as `Claim`/`Belief` but a genuinely
+  separate table — "Secret должен существовать отдельно от knowledge"
+  (§19) taken as a literal instruction, not just a naming convention: no
+  query tool ever selects across all of `secrets`, only a specific
+  `secret_id` the querying character already holds `SecretKnowledge`
+  for, and `query_known_secret` raises the identical "unknown secret"
+  error whether the id doesn't exist or the player simply hasn't learned
+  it — the error itself can't leak which. `Rumor` (`domain/knowledge/
+  rumors.py`) is claim-shaped with its own `confidence`/`distortion`;
+  full communication-graph spreading (§16's person → household → tavern
+  → merchant → ship → another settlement) is out of scope — a rumor here
+  is public at one location the instant a `spread_rumor` mission
+  succeeds, a documented simplification. `SpyMission` (`domain/
+  espionage/`) covers 5 of §38's 7 objectives with a real completion
+  effect — `discover_army`, `discover_secret`, `observe_person`,
+  `sabotage`, `spread_rumor` — each delivering its result straight in
+  the completion event's payload ("Информация становится gameplay
+  resource", §38, taken literally: the event *is* the information, no
+  separate query needed to learn what a mission found). `intercept_
+  letters`/`recruit_agent` are rejected at mission start rather than
+  faked (no correspondence system, no persistent agent-network concept).
+  `simulation/espionage.py`'s `run_mission_tick` mirrors `simulation.
+  intrigue`'s plot tick (progress/exposure per tick via `advance_mission`,
+  self-rescheduling only while `"active"`), but adds a consequence a
+  plot's tick doesn't have: on exposure, if the mission's target
+  resolves to a house (a character's own, or an army's owner), the agent
+  risks capture on a roll against `risk` — reusing `character_state.
+  held_by_house_id`, the same diplomatic-hostage custody field Spec 017
+  introduced, rather than inventing a second "captive" concept.
+  `scenarios/schemas.py`'s `SecretSeed`/`ScenarioSecrets` and `scenarios/
+  loader.py` seed `initial_secrets.yaml`; `gullet_jace_survives` now has
+  one real secret (Larys Strong secretly informs the Blacks). Verified
+  end to end against the real scenario: Mysaria's `discover_secret`
+  mission against that secret succeeds and Jacaerys actually gains
+  `SecretKnowledge` of it, correctly interleaved with the strategic tick
+  and monthly upkeep in the same `advance_time` call — the third system
+  in a row to prove ticks compose without stepping on each other.
+
+This is the third and, for now, final spec built past the original §95
+sequence, completing the diplomatic/political/intrigue freedom the user
+asked for on top of the MVP loop: expanded diplomacy (Spec 017),
+assassination plots (Spec 018), and espionage/secrets/rumors (Spec 019)
+all sit on the same architecture the first 16 specs established — no
+rule bent, no new AI-facing mutation tool, every roll through
+`SimulationRNG`, every state change inside a `Command`.

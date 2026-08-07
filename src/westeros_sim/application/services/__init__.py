@@ -19,6 +19,10 @@ CLAUDE.md rule 3's named examples of domain functions the AI must never
 call directly. `characters.kill_character` (Spec 018) is another —
 §41 lists `kill_character()` by name — reached only from a completed,
 successful assassination plot (`simulation.intrigue.run_plot_tick`).
+`secrets.record_secret_knowledge` and `rumors.create_rumor` (Spec 019)
+are the only way `secret_knowledge`/`rumors` rows are written — reached
+only from a succeeded espionage mission (`simulation.espionage.
+run_mission_tick`).
 """
 
 from westeros_sim.application.services.characters import kill_character
@@ -29,6 +33,7 @@ from westeros_sim.application.services.economy import (
     spend,
     transfer,
 )
+from westeros_sim.application.services.espionage import get_mission, start_spy_mission
 from westeros_sim.application.services.hostages import send_hostage
 from westeros_sim.application.services.knowledge import (
     get_belief,
@@ -61,6 +66,12 @@ from westeros_sim.application.services.relationships import (
     get_relationship,
     get_relationship_history,
 )
+from westeros_sim.application.services.rumors import create_rumor, list_rumors_at_location
+from westeros_sim.application.services.secrets import (
+    get_secret,
+    get_secret_knowledge,
+    record_secret_knowledge,
+)
 from westeros_sim.application.services.titles import get_title_holder, transfer_title
 
 __all__ = [
@@ -69,6 +80,7 @@ __all__ = [
     "complete_army_arrival",
     "create_betrothal",
     "create_marriage",
+    "create_rumor",
     "deposit",
     "form_memory",
     "get_active_marriage",
@@ -76,22 +88,28 @@ __all__ = [
     "get_belief",
     "get_claim",
     "get_claim_by_subject_predicate",
+    "get_mission",
     "get_relationship",
     "get_relationship_history",
+    "get_secret",
+    "get_secret_knowledge",
     "get_title_holder",
     "get_treasury",
     "kill_character",
     "list_armies_at_location",
     "list_memories",
+    "list_rumors_at_location",
     "load_dragon",
     "load_route_graph",
     "raise_army",
     "record_belief",
+    "record_secret_knowledge",
     "resolve_battle_between_armies",
     "retrieve_relevant_memories",
     "send_hostage",
     "spend",
     "start_army_movement",
+    "start_spy_mission",
     "start_travel",
     "transfer",
     "transfer_title",

@@ -32,6 +32,8 @@ from westeros_sim.persistence.models.characters import CharacterRow, CharacterSt
 from westeros_sim.persistence.models.intrigue import PlotParticipantRow, PlotRow
 from westeros_sim.persistence.models.locations import LocationRow
 from westeros_sim.persistence.models.military import ArmyRow
+from westeros_sim.persistence.models.rumors import RumorRow
+from westeros_sim.persistence.models.secrets import SecretKnowledgeRow, SecretRow
 from westeros_sim.persistence.repositories.characters import get_character, get_character_state
 from westeros_sim.persistence.repositories.locations import get_location
 
@@ -45,6 +47,7 @@ def observe_current_scene(game: GameSession) -> dict[str, Any]:
         location = None
         others = []
         armies = []
+        rumors = []
         if player_state.location_id is not None:
             location_row = get_location(session, player_state.location_id)
             location = _location_dict(location_row) if location_row else None
@@ -52,6 +55,7 @@ def observe_current_scene(game: GameSession) -> dict[str, Any]:
                 session, player_state.location_id, exclude=game.player_character_id
             )
             armies = _armies_at(session, player_state.location_id)
+            rumors = _rumors_at(session, player_state.location_id)
 
         return {
             "date": {
@@ -62,6 +66,7 @@ def observe_current_scene(game: GameSession) -> dict[str, Any]:
             "location": location,
             "characters_present": others,
             "armies_present": armies,
+            "rumors_present": rumors,
         }
 
 
@@ -128,6 +133,7 @@ def query_known_location(game: GameSession, location_id: str) -> dict[str, Any]:
             raise ValueError(f"unknown location: {location_id!r}")
         result = _location_dict(location)
         result["armies_present"] = _armies_at(session, location_id)
+        result["rumors_present"] = _rumors_at(session, location_id)
         return result
 
 
@@ -174,6 +180,39 @@ def query_known_plot(game: GameSession, plot_id: str) -> dict[str, Any]:
             "resources": plot.resources,
             "status": plot.status,
         }
+
+
+def query_known_secret(game: GameSession, secret_id: str) -> dict[str, Any]:
+    """A secret's truth — but only if the player character has actually
+    learned it (via a succeeded `discover_secret` espionage mission).
+    There is no way to list what secrets exist or look one up cold (§19:
+    "Claude не получает список всех secrets. Engine получает.") — asking
+    about a secret the player doesn't hold `SecretKnowledge` of raises
+    the same error as asking about one that doesn't exist."""
+    with Session(game.engine) as session:
+        secret = session.get(SecretRow, secret_id)
+        knowledge = session.get(SecretKnowledgeRow, (secret_id, game.player_character_id))
+        if secret is None or knowledge is None:
+            raise ValueError(f"unknown secret: {secret_id!r}")
+        return {
+            "id": secret.id,
+            "subject_id": secret.subject_id,
+            "predicate": secret.predicate,
+            "value": secret.value,
+            "description": secret.description,
+            "confidence": knowledge.confidence,
+            "source": knowledge.source,
+        }
+
+
+def query_known_rumors_at(game: GameSession, location_id: str) -> list[dict[str, Any]]:
+    """Every rumor currently circulating at a location — public to
+    anyone there, same reasoning as `armies_present` (§16's rumors
+    aren't a secret the way `Secret`/`SecretKnowledge` are)."""
+    with Session(game.engine) as session:
+        if session.get(LocationRow, location_id) is None:
+            raise ValueError(f"unknown location: {location_id!r}")
+        return _rumors_at(session, location_id)
 
 
 def _require_character_state(session: Session, character_id: str) -> CharacterStateRow:
@@ -224,3 +263,18 @@ def _army_dict(army: ArmyRow) -> dict[str, Any]:
         "fatigue": army.fatigue,
         "cohesion": army.cohesion,
     }
+
+
+def _rumors_at(session: Session, location_id: str) -> list[dict[str, Any]]:
+    stmt = select(RumorRow).where(RumorRow.location_id == location_id)
+    return [
+        {
+            "id": rumor.id,
+            "subject_id": rumor.subject_id,
+            "predicate": rumor.predicate,
+            "value": rumor.value,
+            "confidence": rumor.confidence,
+            "distortion": rumor.distortion,
+        }
+        for rumor in session.execute(stmt).scalars().all()
+    ]

@@ -17,7 +17,11 @@ cohesion (§34, Spec 016); `dragons`/`dragon_state` are the same identity/
 mutable-state split as `characters`/`character_state`, applied to dragons
 (§36, Spec 016); `marriages` tracks married/betrothed unions (§31, Spec
 017); `plots`/`plot_participants` track assassination plots (§37, Spec
-018); `events` is the append-only ledger (§6, §20); `command_log` is
+018); `secrets`/`secret_knowledge` are `claims`/`character_beliefs`'
+structurally-separate counterpart for hidden truths (§19, Spec 019);
+`rumors` are claim-shaped propositions that spread with confidence/
+distortion (§16, Spec 019); `spy_missions` tracks espionage (§38, Spec
+019); `events` is the append-only ledger (§6, §20); `command_log` is
 every committed command (§6, §42).
 """
 
@@ -27,6 +31,7 @@ from westeros_sim.persistence.models.campaign import CampaignRow
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.models.command_log import CommandLogRow
 from westeros_sim.persistence.models.dragons import DragonRow, DragonStateRow
+from westeros_sim.persistence.models.espionage import SpyMissionRow
 from westeros_sim.persistence.models.events import EventRow
 from westeros_sim.persistence.models.goals import GoalRow
 from westeros_sim.persistence.models.houses import HouseTreasuryRow
@@ -38,7 +43,9 @@ from westeros_sim.persistence.models.memory import MemoryRow
 from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.models.relationships import RelationshipChangeRow, RelationshipRow
 from westeros_sim.persistence.models.routes import RouteRow
+from westeros_sim.persistence.models.rumors import RumorRow
 from westeros_sim.persistence.models.scheduled_events import ScheduledEventRow
+from westeros_sim.persistence.models.secrets import SecretKnowledgeRow, SecretRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
 
 __all__ = [
@@ -64,6 +71,10 @@ __all__ = [
     "RelationshipChangeRow",
     "RelationshipRow",
     "RouteRow",
+    "RumorRow",
     "ScheduledEventRow",
+    "SecretKnowledgeRow",
+    "SecretRow",
+    "SpyMissionRow",
     "TitleHolderRow",
 ]

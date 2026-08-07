@@ -15,12 +15,12 @@ end.
 
 Also processes `"strategic_tick"` events (Implementation Spec 014),
 `"monthly_upkeep"` events (Spec 015), `"army_arrival"` events (Spec
-016), and `"plot_tick"` events (Spec 018), rescheduling the
-self-sustaining ticks so the world keeps evolving whether or not the
-player is watching (§86). An army's arrival, a plot's exposure, and a
-plot's resolution (success or failure) all count as `until_interruption`
-stops, same as a character's travel arrival — each is exactly as much
-"something the player asked to see."
+016), `"plot_tick"` events (Spec 018), and `"mission_tick"` events (Spec
+019), rescheduling the self-sustaining ticks so the world keeps evolving
+whether or not the player is watching (§86). An army's arrival, a plot's
+exposure or resolution, and a spy mission's exposure or success all
+count as `until_interruption` stops, same as a character's travel
+arrival — each is exactly as much "something the player asked to see."
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ import uuid
 from sqlalchemy.orm import Session
 
 from westeros_sim.application.commands.base import Command, CommandHandler, CommandResult
+from westeros_sim.application.services.espionage import get_mission
 from westeros_sim.application.services.intrigue import get_plot
 from westeros_sim.application.services.military import complete_army_arrival
 from westeros_sim.domain.errors import PreconditionError
@@ -40,6 +41,7 @@ from westeros_sim.persistence.models.activities import ActivityRow
 from westeros_sim.persistence.models.characters import CharacterStateRow
 from westeros_sim.persistence.models.scheduled_events import ScheduledEventRow
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
+from westeros_sim.simulation.espionage import run_mission_tick, schedule_next_mission_tick
 from westeros_sim.simulation.intrigue import run_plot_tick, schedule_next_plot_tick
 from westeros_sim.simulation.rng import SimulationRNG
 from westeros_sim.simulation.scheduler import pop_due_events
@@ -79,6 +81,7 @@ class AdvanceTimeHandler(CommandHandler[Command]):
 
         rng = SimulationRNG(tx.campaign_seed)
         intrigue_stream = rng.open_stream("intrigue", world_revision=tx.world_revision)
+        espionage_stream = rng.open_stream("espionage", world_revision=tx.world_revision)
 
         for _ in range(total_days):
             current_date = clock.advance(1)
@@ -140,6 +143,26 @@ class AdvanceTimeHandler(CommandHandler[Command]):
                     plot = get_plot(tx, plot_id)
                     if plot is not None and plot.status == "active":
                         schedule_next_plot_tick(session, after=current_date, plot_id=plot_id)
+                elif scheduled.type == "mission_tick":
+                    mission_id = scheduled.payload["mission_id"]
+                    mission_events = run_mission_tick(
+                        tx,
+                        mission_id,
+                        exposure_roll=espionage_stream.uniform(0.0, 1.0),
+                        capture_roll=espionage_stream.uniform(0.0, 1.0),
+                        occurred_on=current_date,
+                    )
+                    created_events.extend(mission_events)
+                    if mission_events:
+                        note = f"Something shifts around mission {mission_id}."
+                        observations.append(note)
+                        if until_interruption:
+                            interruptions.append(note)
+                    mission = get_mission(tx, mission_id)
+                    if mission is not None and mission.status == "active":
+                        schedule_next_mission_tick(
+                            session, after=current_date, mission_id=mission_id
+                        )
                 else:  # pragma: no cover - no other scheduled event types exist yet
                     raise PreconditionError(f"unknown scheduled event type {scheduled.type!r}")
 

@@ -162,3 +162,26 @@ class ScenarioKnowledge(pydantic.BaseModel):
 
     claims: tuple[ClaimSeed, ...] = ()
     beliefs: tuple[BeliefSeed, ...] = ()
+
+
+class SecretSeed(pydantic.BaseModel):
+    """A starting `Secret` (docs/architecture.md §19, Implementation
+    Spec 019) — structurally like a `ClaimSeed`, but nobody starts
+    knowing it; only a succeeded `discover_secret` espionage mission
+    grants `SecretKnowledge` of it."""
+
+    model_config = pydantic.ConfigDict(extra="forbid")
+
+    id: str
+    subject_id: str
+    predicate: str
+    value: bool
+    description: str
+
+
+class ScenarioSecrets(pydantic.BaseModel):
+    """docs/architecture.md §19, Implementation Spec 019."""
+
+    model_config = pydantic.ConfigDict(extra="forbid")
+
+    secrets: tuple[SecretSeed, ...] = ()
