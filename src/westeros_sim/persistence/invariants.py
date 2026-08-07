@@ -57,6 +57,7 @@ def check_invariants(session: Session) -> list[str]:
     violations.extend(_check_secret_knowledge_confidence_in_range(session))
     violations.extend(_check_rumor_values_in_range(session))
     violations.extend(_check_siege_values_in_range(session))
+    violations.extend(_check_characters_are_not_their_own_parent(session))
     return violations
 
 
@@ -278,6 +279,14 @@ def _check_siege_values_in_range(session: Session) -> list[str]:
         if previous_siege_id is not None and previous_siege_id != siege.id:
             violations.append(f"location {siege.location_id} has more than one active siege")
         active_locations[siege.location_id] = siege.id
+    return violations
+
+
+def _check_characters_are_not_their_own_parent(session: Session) -> list[str]:
+    violations = []
+    for character in session.execute(select(CharacterRow)).scalars():
+        if character.father_id == character.id or character.mother_id == character.id:
+            violations.append(f"character {character.id} is recorded as their own parent")
     return violations
 
 

@@ -91,3 +91,18 @@ def test_allowed_modes_is_ignored_when_mode_is_also_given() -> None:
     plan = _graph().shortest_path("a", "b", mode="dragon", allowed_modes=("horse", "ship"))
     assert plan is not None
     assert plan.modes_used == ("dragon",)
+
+
+def test_neighbors_of_returns_directly_connected_locations() -> None:
+    neighbors = _graph().neighbors_of("a")
+    assert set(neighbors) == {"b", "c"}
+
+
+def test_neighbors_of_is_undirected() -> None:
+    # "b_c" is declared from_id="b", to_id="c" — "c" must still see "b"
+    # as a neighbor, same as `RouteGraph`'s undirected shortest_path
+    assert "b" in _graph().neighbors_of("c")
+
+
+def test_neighbors_of_an_isolated_location_is_empty() -> None:
+    assert _graph().neighbors_of("nowhere") == []

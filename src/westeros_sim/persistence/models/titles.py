@@ -28,3 +28,13 @@ class TitleHolderRow(Base):
         ForeignKey("characters.id"), default=None
     )
     """`None` means the title is vacant (docs/architecture.md §28, §74)."""
+    succession_law: Mapped[str | None] = mapped_column(default=None)
+    """Copied from `LoreTitleRow.succession_law` at bootstrap (Implementation
+    Spec 024) — campaign-local because it's read at runtime by `application.
+    services.succession.resolve_succession_on_death`, which has no access
+    to lore.sqlite once play has started (the same reason `locations.
+    controlling_house_id` exists, Spec 022). Only `"male-preference_
+    cognatic_primogeniture"` has a computable automatic heir; `"conquest"`
+    and `"designated_heir"` leave the title vacant on death, same as
+    `prince_of_dragonstone`'s own deliberately-vacant seed (§74) — neither
+    can algorithmically invent a conqueror or a named successor."""

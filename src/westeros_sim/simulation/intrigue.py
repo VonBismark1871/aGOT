@@ -5,6 +5,12 @@ upkeep, reused by `advance_time` the same way. Unlike those two, a plot
 tick doesn't reschedule itself unconditionally — `advance_time` only
 calls `schedule_next_plot_tick` again if the plot is still `"active"`
 after `run_plot_tick` (a resolved plot has nothing left to tick).
+
+A succeeded assassination is also the first (and so far only) place
+`application.services.succession.resolve_succession_on_death` fires
+(Implementation Spec 024) — any title the target held is checked for an
+automatic heir the moment they die, exactly like a real death would
+trigger it.
 """
 
 from __future__ import annotations
@@ -14,6 +20,7 @@ import uuid
 from sqlalchemy.orm import Session
 
 from westeros_sim.application.services.characters import kill_character
+from westeros_sim.application.services.succession import resolve_succession_on_death
 from westeros_sim.domain.events import Event
 from westeros_sim.domain.intrigue.advance import advance_plot
 from westeros_sim.domain.intrigue.resolution import resolve_assassination_attempt
@@ -87,7 +94,10 @@ def run_plot_tick(
         kill_character(
             tx, character_id=plot.target_id, reason="assassinated", source_event=kill_event
         )
-        return [kill_event]
+        succession_events = resolve_succession_on_death(
+            tx, deceased_id=plot.target_id, occurred_on=occurred_on
+        )
+        return [kill_event, *succession_events]
 
     plot.status = "failed"
     return [

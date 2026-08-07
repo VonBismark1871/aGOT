@@ -72,6 +72,12 @@ class RouteGraph:
                 RouteEdge(edge.id, edge.to_id, edge.from_id, edge.modes, edge.travel_days)
             )
 
+    def neighbors_of(self, location_id: str) -> list[str]:
+        """Every location directly connected to `location_id` by one
+        edge — one hop, not a shortest path (Implementation Spec 024's
+        rumor spread, unlike `shortest_path`, only ever needs this)."""
+        return [edge.to_id for edge in self._adjacency.get(location_id, ())]
+
     def shortest_path(
         self,
         origin: str,

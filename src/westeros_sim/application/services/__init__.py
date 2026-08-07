@@ -28,6 +28,11 @@ changes from a succeeded siege tick (`simulation.siege.run_siege_tick`).
 `prisoners.release_prisoner` (Spec 023) is the release side of
 `character_state.held_by_house_id` — the capture side is `military.
 resolve_battle_between_armies`, reached only from a routed loss.
+`family.conceive_child` (Spec 024) is the only way a new `CharacterRow`
+is written mid-campaign, reached only from `simulation.family.run_
+family_tick`; `succession.resolve_succession_on_death` is the only path
+that calls `titles.transfer_title` without a diplomatic offer behind
+it, reached only from an actual death.
 """
 
 from westeros_sim.application.services.characters import kill_character
@@ -39,6 +44,7 @@ from westeros_sim.application.services.economy import (
     transfer,
 )
 from westeros_sim.application.services.espionage import get_mission, start_spy_mission
+from westeros_sim.application.services.family import conceive_child
 from westeros_sim.application.services.hostages import send_hostage
 from westeros_sim.application.services.knowledge import (
     get_belief,
@@ -72,7 +78,11 @@ from westeros_sim.application.services.relationships import (
     get_relationship,
     get_relationship_history,
 )
-from westeros_sim.application.services.rumors import create_rumor, list_rumors_at_location
+from westeros_sim.application.services.rumors import (
+    create_rumor,
+    has_rumor_reached,
+    list_rumors_at_location,
+)
 from westeros_sim.application.services.secrets import (
     get_secret,
     get_secret_knowledge,
@@ -83,12 +93,14 @@ from westeros_sim.application.services.siege import (
     get_siege,
     start_siege,
 )
+from westeros_sim.application.services.succession import resolve_succession_on_death
 from westeros_sim.application.services.titles import get_title_holder, transfer_title
 
 __all__ = [
     "apply_relationship_change",
     "check_solvency",
     "complete_army_arrival",
+    "conceive_child",
     "create_betrothal",
     "create_marriage",
     "create_rumor",
@@ -108,6 +120,7 @@ __all__ = [
     "get_siege",
     "get_title_holder",
     "get_treasury",
+    "has_rumor_reached",
     "kill_character",
     "list_armies_at_location",
     "list_memories",
@@ -119,6 +132,7 @@ __all__ = [
     "record_secret_knowledge",
     "release_prisoner",
     "resolve_battle_between_armies",
+    "resolve_succession_on_death",
     "retrieve_relevant_memories",
     "send_hostage",
     "spend",

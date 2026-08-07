@@ -5,6 +5,7 @@ example made real."""
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from westeros_sim.application.commands.base import Command, execute_command
@@ -19,6 +20,7 @@ from westeros_sim.domain.events import Event
 from westeros_sim.domain.time import GameDate
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.models.houses import HouseTreasuryRow
+from westeros_sim.persistence.models.scheduled_events import ScheduledEventRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
 
@@ -271,6 +273,37 @@ def test_accepted_marriage_offer_marries_both_characters(with_corlys) -> None:
         assert get_active_marriage(tx, "corlys") is not None
         jace_to_corlys = get_relationship(tx, "jacaerys", "corlys")
         assert jace_to_corlys.affection > 0.0
+
+
+def test_accepted_marriage_offer_schedules_a_family_tick(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        execute_command(_offer(marriage_offered=True), MakeDiplomaticOfferHandler(), tx)
+
+    with Session(with_corlys) as session:
+        [scheduled] = session.execute(
+            select(ScheduledEventRow).where(ScheduledEventRow.type == "family_tick")
+        ).scalars().all()
+        assert scheduled.payload["marriage_id"] is not None
+
+
+def test_accepted_betrothal_does_not_schedule_a_family_tick(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(
+            _offer(betrothal_offered=True), MakeDiplomaticOfferHandler(), tx
+        )
+        assert result.status == "success"
+
+    with Session(with_corlys) as session:
+        scheduled = session.execute(
+            select(ScheduledEventRow).where(ScheduledEventRow.type == "family_tick")
+        ).scalars().all()
+        assert scheduled == []
 
 
 def test_marriage_offer_is_rejected_if_sender_already_married(with_corlys) -> None:

@@ -165,6 +165,27 @@ sequence):
   released` offer for him is correctly rejected, since there's no
   built-up trust between them to draw on — the same mechanism gating
   every other diplomatic offer.
+- **Spec 024 — Marriage Consequences and Multi-Hop Rumor Spread**: the
+  last two gaps explicitly flagged when marriage and rumors first
+  shipped. A married couple (not merely betrothed) gets a chance to
+  conceive every ~90 days, entirely on its own — a child is a real new
+  `CharacterRow`, with `father_id`/`mother_id` recorded, a house
+  inherited from a parent, and a name drawn from a small fixed pool.
+  When a title-holder dies, `succession_law` (copied from lore at
+  bootstrap) decides what happens to their titles: only "male-preference
+  cognatic primogeniture" has an automatic heir — a living child
+  inherits, son over elder daughter — everything else (conquest,
+  designated heir, no heir) leaves the title vacant, same as `prince_
+  of_dragonstone`'s own deliberate scenario vacancy. Rumors now spread
+  hop by hop across the travel graph over several ticks instead of
+  sitting at one location forever, growing less reliable — lower
+  confidence, higher distortion — with each hop, capped at 3. Verified
+  end to end: Jacaerys marrying Baela Targaryen produces "Aemon
+  Velaryon" with correct parentage and house, fully queryable; a
+  `spread_rumor` mission targeting Driftmark reaches Dragonstone on its
+  own within 120 days, visibly degraded; and a real assassination
+  automatically transfers the target's primogeniture title to their
+  heir.
 
 ## Playing
 

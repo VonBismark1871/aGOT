@@ -4235,4 +4235,103 @@ wider rumor spread) continue in the same direction.
   "release isn't a freebie" behavior the design calls for, confirmed by
   the same mechanism that already gates every other offer.
 
-Spec 024 (marriage consequences and multi-hop rumor spread) is next.
+- **Implementation Spec 024 — Marriage Consequences and Multi-Hop Rumor
+  Spread** (§31, §16): the last of the two "known gaps" explicitly named
+  when Spec 016 and Spec 019 shipped — marriage recorded nothing beyond
+  itself, and a rumor sat at one location forever. Both close here,
+  independently of each other; only the migration and this write-up
+  bundle them as one spec.
+
+  **Heirs.** `CharacterRow` gains `father_id`/`mother_id` — the first
+  time this codebase tracks parentage in *campaign* state at all (lore's
+  own `LoreCharacterRow.father_id`/`mother_id` only ever fed `scenarios.
+  loader`'s validation before now). Seeding them required a second pass
+  after every character is already inserted: a self-referential FK under
+  `PRAGMA foreign_keys=ON` can't tolerate a child row landing before its
+  parent's, and `lore_characters`' dict order doesn't guarantee that, so
+  `bootstrap_campaign_from_scenario` inserts every `CharacterRow` bare
+  first, flushes, then `UPDATE`s `father_id`/`mother_id` in a second
+  pass — and only when the parent is *also* part of the campaign's own
+  character roster, not just referenced in lore.
+
+  A married couple (`marriage_offered`, not `betrothal_offered` —
+  `application.commands.diplomacy.MakeDiplomaticOfferHandler` schedules
+  the first tick only on an actual marriage) now gets a `family_tick`
+  every 90 days (`simulation.family`), self-rescheduling — like `simulation.
+  ticks`'s strategic tick, not a plot's one-shot resolution — for as
+  long as both spouses stay alive and married. Each tick draws one roll
+  from a new `"family"` `SimulationRNG` stream for a flat 20% conception
+  chance (`domain.family.heirs.CONCEPTION_CHANCE_PER_TICK` — no
+  fertility/age modeling, the same "no per-agent skill differentiates
+  this yet" simplification `RUMOR_BASE_CONFIDENCE` already uses); a
+  same-sex marriage never conceives (this module doesn't model that) but
+  stays married and keeps ticking. `application.services.family.
+  conceive_child` is the first place *outside* `scenarios.loader` a
+  `CharacterRow` gets created — a child inherits whichever parent's
+  `house_id` is set (father's first), and a given name drawn from a
+  small fixed pool (`domain.family.heirs.MALE_GIVEN_NAMES`/`FEMALE_
+  GIVEN_NAMES` — flavor from a table, never invented by Claude, CLAUDE.md
+  rule 4) paired with a surname derived from the house id
+  (`"house_targaryen"` → `"Targaryen"`).
+
+  **Succession.** `TitleHolderRow` gains `succession_law`, copied from
+  `LoreTitleRow.succession_law` at bootstrap for the same reason `locations.
+  controlling_house_id` exists (Spec 022): a title's succession law is
+  read at runtime by `application.services.succession.resolve_
+  succession_on_death`, which has no access to lore.sqlite once play has
+  started. Only `"male-preference_cognatic_primogeniture"`
+  (`domain.family.succession.resolve_heir`) is computable — a living
+  child inherits, a son over an elder daughter, otherwise the eldest
+  living child of whichever sex is available. `"conquest"` and
+  `"designated_heir"` leave the title vacant on death, the same
+  deliberately-vacant shape `prince_of_dragonstone`'s own scenario seed
+  already has (§74) — neither succession law has an algorithmic answer
+  for "who's next" the way primogeniture does. `resolve_succession_on_
+  death` is wired into the one place a character actually dies today:
+  `simulation.intrigue.run_plot_tick`'s successful-assassination branch,
+  right after `kill_character` — every title the deceased held gets
+  checked, `transfer_title` (CLAUDE.md rule 3's own named example) called
+  for each with a resolvable heir, a `title_inherited` event emitted for
+  each. Future death sources inherit this for free just by dying through
+  the same path.
+
+  **Multi-hop rumors.** `RumorRow` gains `origin_rumor_id` (a
+  self-referential FK, defaulting to a fresh rumor's own id) — one row
+  per location a rumor lineage has reached, not one row that "moves".
+  `domain.knowledge.rumor_spread` is deliberately RNG-free at the
+  formula level but consequential at the call site: `resolve_spread_to_
+  neighbor`'s `random_roll` comes from a new `"rumor"` `SimulationRNG`
+  stream, one draw per candidate neighbor. Every hop degrades the rumor
+  (`DISTORTION_INCREASE_PER_HOP`/`CONFIDENCE_DECAY_PER_HOP` — telephone,
+  not fax) until `MAX_RUMOR_HOPS` (3) caps it. `domain.movement.routes.
+  RouteGraph` gained a small public `neighbors_of()` — one hop, unlike
+  `shortest_path`'s Dijkstra — for `simulation.rumors.run_rumor_spread_
+  tick` to walk. Unlike every other tick type here, a rumor's own tick
+  doesn't reschedule itself: each `RumorRow` gets exactly one spread
+  attempt (fanning out to every neighbor it hasn't already reached), and
+  each *new* hop it successfully creates schedules its own tick — a
+  self-terminating recursion bounded by the hop cap, wired in from
+  `simulation.espionage._apply_mission_success`'s `spread_rumor` branch,
+  right after the original `RumorRow` is created.
+
+  Verified end to end against the real `gullet_jace_survives` scenario:
+  Jacaerys marrying Baela Targaryen, then driving `run_family_tick`
+  directly (bypassing the campaign's own concurrent NPC autonomy, which
+  — confirmed separately — assassinates Jacaerys via Aemond's existing
+  Spec 020 plot before the marriage's first scheduled tick fires in a
+  straight `advance_time` run, itself a nice confirmation that a dead
+  spouse correctly halts the family tick) produces "Aemon Velaryon",
+  `father_id`/`mother_id` correctly recorded, `house_id` inherited from
+  Jacaerys, fully queryable through `query_known_character`. Separately,
+  Mysaria's `spread_rumor` mission targeting Driftmark, followed by 120
+  days of `advance_time`, produces a second `RumorRow` at Dragonstone
+  with `spread_radius=1`, lower confidence, and higher distortion than
+  the original — and the real assassination-driven succession path is
+  covered by `start_assassination_plot` run through to a real `title_
+  inherited` event in the integration suite.
+
+This closes every gap explicitly flagged in the "Это все?" assessment at
+the start of this stretch of specs (021-024) except the web/visual map
+UI, which — a different medium entirely, frontend and hosting rather
+than the Python/MCP engine — was flagged to the user rather than
+silently built or silently skipped, per that assessment's own framing.

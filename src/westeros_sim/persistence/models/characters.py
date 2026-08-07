@@ -30,6 +30,15 @@ class CharacterRow(Base):
     lore.sqlite (§54); this is only which one a character draws a
     treasury from (§29, §33, Spec 015). `None` for characters with no
     house tie (dragonseeds, sellswords, maesters, ...)."""
+    father_id: Mapped[str | None] = mapped_column(ForeignKey("characters.id"), default=None)
+    mother_id: Mapped[str | None] = mapped_column(ForeignKey("characters.id"), default=None)
+    """Parentage (Implementation Spec 024) — seeded at bootstrap from
+    `LoreCharacterRow.father_id`/`mother_id` when the parent is also part
+    of the campaign, and set directly for a child born mid-campaign
+    (`application.services.family.conceive_child`). This is what makes
+    automatic succession (`domain.family.succession.resolve_heir`)
+    possible at all: a title's heir is found by walking this field, not
+    invented at the moment someone dies."""
 
 
 class CharacterStateRow(Base):

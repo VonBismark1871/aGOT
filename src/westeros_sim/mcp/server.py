@@ -57,9 +57,11 @@ def build_server(game: GameSession) -> MCPServer:
     @server.tool()
     def query_known_character(character_id: str) -> dict:
         """Look up a character by id: name, sex, alive, location, health,
-        and held_by_house_id (which house currently holds them captive —
-        a diplomatic hostage or a battle-captured commander — or None if
-        they're free)."""
+        held_by_house_id (which house currently holds them captive — a
+        diplomatic hostage or a battle-captured commander — or None if
+        they're free), and father_id/mother_id (None if unknown/not
+        recorded) — useful for spotting a title-holder's own potential
+        heirs."""
         return queries.query_known_character(game, character_id)
 
     @server.tool()

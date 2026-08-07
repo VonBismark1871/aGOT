@@ -45,6 +45,7 @@ from westeros_sim.domain.events import Event
 from westeros_sim.persistence.clock import SqlAlchemyWorldClock
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
+from westeros_sim.simulation.family import schedule_next_family_tick
 from westeros_sim.simulation.rng import SimulationRNG
 
 MAX_OBLIGATION_FROM_GOLD = 50.0
@@ -247,9 +248,16 @@ class MakeDiplomaticOfferHandler(CommandHandler[Command]):
 
         if terms.marriage_offered or terms.betrothal_offered:
             create = create_marriage if terms.marriage_offered else create_betrothal
-            create(
+            marriage_row = create(
                 tx, spouse_a_id=sender_id, spouse_b_id=recipient_id, source_event=agreement_event
             )
+            if terms.marriage_offered:
+                # a betrothal is only a future commitment — heirs are a
+                # married couple's consequence, not a betrothed one's
+                # (Implementation Spec 024)
+                schedule_next_family_tick(
+                    tx.session, after=occurred_on, marriage_id=marriage_row.id
+                )
             gain = MARRIAGE_AFFECTION_GAIN if terms.marriage_offered else BETROTHAL_AFFECTION_GAIN
             reason = f"{'Married' if terms.marriage_offered else 'Betrothed'} to {sender_id}."
             for subject_id, object_id in ((sender_id, recipient_id), (recipient_id, sender_id)):

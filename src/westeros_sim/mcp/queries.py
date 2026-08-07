@@ -109,6 +109,8 @@ def query_known_character(game: GameSession, character_id: str) -> dict[str, Any
             "location_id": state.location_id if state else None,
             "health": state.health if state else None,
             "held_by_house_id": state.held_by_house_id if state else None,
+            "father_id": character.father_id,
+            "mother_id": character.mother_id,
         }
 
 

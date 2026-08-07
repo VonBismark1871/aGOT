@@ -30,6 +30,7 @@ from westeros_sim.persistence.models.characters import CharacterRow, CharacterSt
 from westeros_sim.persistence.models.espionage import SpyMissionRow
 from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
+from westeros_sim.simulation.rumors import schedule_next_rumor_spread_tick
 from westeros_sim.simulation.scheduler import schedule_event
 
 MISSION_TICK_INTERVAL_DAYS = 4
@@ -176,6 +177,9 @@ def _apply_mission_success(
             distortion=RUMOR_BASE_DISTORTION,
             location_id=mission.target_id,
         )
+        # the rumor starts spreading hop by hop from here on its own
+        # (Implementation Spec 024) — no player action needed
+        schedule_next_rumor_spread_tick(session, after=occurred_on, rumor_id=rumor.id)
         result_payload = {"rumor_id": rumor.id, "location_id": rumor.location_id}
 
     return [

@@ -5,12 +5,16 @@ sponsor of a `spread_rumor` espionage mission (§38) picks whatever
 `value` they want believed; nothing here decides truthfulness for them
 (disinformation is exactly as mechanically valid as honest gossip).
 
-Full communication-graph spreading (person → household → tavern →
-merchant → ship → another settlement, §16's own list) is out of scope
-for Spec 019's MVP — a rumor here spreads to everyone at one location
-the instant it's created, not hop by hop over days. `spread_radius`
-exists in the schema per §16 but only ever gets recorded at 0 for now —
-a documented simplification, not the final system.
+A rumor is public at whatever location it's currently circulating in the
+instant it exists there — that part was always true, Spec 019 and Spec
+024 alike. What Spec 024 changes is how many locations that ends up
+being: `domain.knowledge.rumor_spread` now carries a rumor hop by hop
+across the travel graph over several ticks (`spread_radius` actually
+means something now), instead of a single `RumorRow` at one location
+forever. Full communication-graph spreading (household → tavern →
+merchant → ship, §16's own finer-grained list) is still out of scope —
+this hops location to location along `RouteGraph` edges, not through
+individual people.
 """
 
 from __future__ import annotations

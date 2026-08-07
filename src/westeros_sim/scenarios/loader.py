@@ -199,6 +199,24 @@ def bootstrap_campaign_from_scenario(
             )
         session.flush()
 
+        for character in lore_characters.values():
+            # a second pass, not part of the insert loop above: self-
+            # referential father_id/mother_id can't be set at insert
+            # time without guaranteeing parents are copied in before
+            # their children (PRAGMA foreign_keys=ON enforces the FK
+            # immediately) — only ever seeded when the parent is itself
+            # part of this campaign's character roster (Implementation
+            # Spec 024)
+            father_known = character.father_id in lore_characters
+            mother_known = character.mother_id in lore_characters
+            if not father_known and not mother_known:
+                continue
+            row = session.get(CharacterRow, character.id)
+            if father_known:
+                row.father_id = character.father_id
+            if mother_known:
+                row.mother_id = character.mother_id
+
         for character_id, override in scenario.overrides.characters.items():
             session.add(
                 CharacterStateRow(
@@ -215,7 +233,13 @@ def bootstrap_campaign_from_scenario(
                 holder_id = scenario.overrides.titles[title_id]
             else:
                 holder_id = lore_title.initial_holder_character_id
-            session.add(TitleHolderRow(title_id=title_id, holder_character_id=holder_id))
+            session.add(
+                TitleHolderRow(
+                    title_id=title_id,
+                    holder_character_id=holder_id,
+                    succession_law=lore_title.succession_law,
+                )
+            )
 
         for dragon_id, lore_dragon in lore_dragons.items():
             override = scenario.overrides.dragons.get(dragon_id)

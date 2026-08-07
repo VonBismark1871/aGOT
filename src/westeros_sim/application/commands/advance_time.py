@@ -45,8 +45,10 @@ from westeros_sim.persistence.models.characters import CharacterStateRow
 from westeros_sim.persistence.models.scheduled_events import ScheduledEventRow
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
 from westeros_sim.simulation.espionage import run_mission_tick, schedule_next_mission_tick
+from westeros_sim.simulation.family import run_family_tick, schedule_next_family_tick
 from westeros_sim.simulation.intrigue import run_plot_tick, schedule_next_plot_tick
 from westeros_sim.simulation.rng import SimulationRNG
+from westeros_sim.simulation.rumors import run_rumor_spread_tick
 from westeros_sim.simulation.scheduler import pop_due_events
 from westeros_sim.simulation.siege import run_siege_tick, schedule_next_siege_tick
 from westeros_sim.simulation.ticks import run_strategic_tick, schedule_next_strategic_tick
@@ -87,6 +89,8 @@ class AdvanceTimeHandler(CommandHandler[Command]):
         intrigue_stream = rng.open_stream("intrigue", world_revision=tx.world_revision)
         espionage_stream = rng.open_stream("espionage", world_revision=tx.world_revision)
         diplomacy_stream = rng.open_stream("diplomacy", world_revision=tx.world_revision)
+        family_stream = rng.open_stream("family", world_revision=tx.world_revision)
+        rumor_stream = rng.open_stream("rumor", world_revision=tx.world_revision)
 
         for _ in range(total_days):
             current_date = clock.advance(1)
@@ -182,6 +186,30 @@ class AdvanceTimeHandler(CommandHandler[Command]):
                     siege = get_siege(tx, siege_id)
                     if siege is not None and siege.status == "active":
                         schedule_next_siege_tick(session, after=current_date, siege_id=siege_id)
+                elif scheduled.type == "family_tick":
+                    marriage_id = scheduled.payload["marriage_id"]
+                    family_events, still_married = run_family_tick(
+                        tx, marriage_id, stream=family_stream, occurred_on=current_date
+                    )
+                    created_events.extend(family_events)
+                    if family_events:
+                        note = f"Something shifts around the family of {marriage_id}."
+                        observations.append(note)
+                        if until_interruption:
+                            interruptions.append(note)
+                    if still_married:
+                        schedule_next_family_tick(
+                            session, after=current_date, marriage_id=marriage_id
+                        )
+                elif scheduled.type == "rumor_spread_tick":
+                    rumor_id = scheduled.payload["rumor_id"]
+                    rumor_events = run_rumor_spread_tick(
+                        tx, rumor_id, stream=rumor_stream, occurred_on=current_date
+                    )
+                    created_events.extend(rumor_events)
+                    # a rumor spreading further is background color, not
+                    # something worth interrupting the player for — same
+                    # reasoning `strategic_tick`'s NPC micro-actions use
                 else:  # pragma: no cover - no other scheduled event types exist yet
                     raise PreconditionError(f"unknown scheduled event type {scheduled.type!r}")
 
