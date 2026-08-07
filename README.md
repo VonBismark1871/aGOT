@@ -47,6 +47,10 @@ sequence):
 - **Spec 011 — Knowledge System**: claims (world truth) vs. beliefs (what
   a character thinks), with the Viserys alive/dead flagship case wired
   end to end through `query_known_character` and the MCP tool.
+- **Spec 012 — Memory**: subjective, per-character interpretations of
+  events plus real weighted retrieval (relevance + salience +
+  relationship + recency, no vector DB) — reproduces the blueprint's
+  Corlys/Baela worked example.
 
 ## Playing
 

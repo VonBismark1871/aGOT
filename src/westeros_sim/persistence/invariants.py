@@ -19,6 +19,7 @@ from westeros_sim.persistence.models.characters import CharacterRow, CharacterSt
 from westeros_sim.persistence.models.events import EventRow
 from westeros_sim.persistence.models.goals import GoalRow
 from westeros_sim.persistence.models.knowledge import BeliefRow
+from westeros_sim.persistence.models.memory import MemoryRow
 from westeros_sim.persistence.models.relationships import RelationshipRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
 
@@ -34,6 +35,7 @@ def check_invariants(session: Session) -> list[str]:
     violations.extend(_check_relationship_values_in_range(session))
     violations.extend(_check_goal_values_in_range(session))
     violations.extend(_check_belief_confidence_in_range(session))
+    violations.extend(_check_memory_values_in_range(session))
     return violations
 
 
@@ -111,4 +113,20 @@ def _check_belief_confidence_in_range(session: Session) -> list[str]:
                 f"belief ({belief.character_id}, {belief.claim_id}) "
                 f"confidence={belief.confidence} is outside [0.0, 1.0]"
             )
+    return violations
+
+
+def _check_memory_values_in_range(session: Session) -> list[str]:
+    violations = []
+    for memory in session.execute(select(MemoryRow)).scalars():
+        for field_name, bounds in (
+            ("salience", (0.0, 1.0)),
+            ("valence", (-1.0, 1.0)),
+            ("confidence", (0.0, 1.0)),
+        ):
+            value = getattr(memory, field_name)
+            if not bounds[0] <= value <= bounds[1]:
+                violations.append(
+                    f"memory {memory.id} {field_name}={value} is outside {bounds}"
+                )
     return violations

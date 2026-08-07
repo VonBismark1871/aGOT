@@ -3751,6 +3751,24 @@ This repository currently implements, in order:
   else `query_known_*` returns is still unfiltered campaign state, noted
   in `mcp.queries`' module docstring.
 
-No gameplay logic yet beyond movement — Specs 012+ build memory,
-diplomacy, autonomous simulation, economy, and military on top of this
-foundation, in the order listed in §95.
+- **Implementation Spec 012 — Memory** (§95): `Memory` (§17: `event_id`,
+  `interpretation`, `salience`, `valence`, `confidence` — never a copy of
+  the event, a subjective gloss on it) and
+  `domain.memory.score_memory`/`rank_memories`, implementing §18's
+  `relevance + salience + relationship_weight + recency_weight` exactly,
+  no vector database. `application.services.memory.form_memory` always
+  ties a memory to the `Event` it's about (same pattern as relationships);
+  `retrieve_relevant_memories` is real working glue — joins each memory to
+  its event for relevance/recency, optionally weighs in the rememberer's
+  relationship toward who's being asked about — not just infrastructure
+  waiting on a future spec. Tests reproduce §17's own worked example
+  (Corlys: "he humiliated me publicly", valence -0.74; Baela, same event:
+  "he resisted political pressure", valence +0.34) and confirm retrieval
+  ranks relevant/salient/recent/emotionally-charged memories higher, which
+  is the actual mechanism §92's "why doesn't Corlys trust me" test needs
+  to exist — turning a ranked list into a natural-language answer is still
+  narration's job, not this module's.
+
+No gameplay logic yet beyond movement — Specs 013+ build diplomacy,
+autonomous simulation, economy, and military on top of this foundation,
+in the order listed in §95.
