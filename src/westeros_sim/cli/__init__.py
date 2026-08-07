@@ -12,12 +12,14 @@ from __future__ import annotations
 import typer
 
 from westeros_sim import __version__
+from westeros_sim.cli import lore as lore_cli
 
 app = typer.Typer(
     name="westeros",
     help="Deterministic engine for the Westeros political simulation.",
     no_args_is_help=True,
 )
+app.add_typer(lore_cli.app)
 
 
 @app.callback()

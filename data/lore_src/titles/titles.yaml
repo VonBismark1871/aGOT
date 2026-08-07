@@ -1,0 +1,26 @@
+# docs/architecture.md §28: a title is its own entity, not a character
+# field. `prince_of_dragonstone` is deliberately left without an
+# initial_holder_character_id — that vacancy *is* the opening political
+# question of the gullet_jace_survives scenario (§74).
+
+- id: iron_throne
+  name: The Iron Throne
+  territory_location_id: kings_landing
+  initial_holder_character_id: aegon_ii_targaryen
+  succession_law: conquest
+  source_refs: [fb_main]
+
+- id: prince_of_dragonstone
+  name: Prince of Dragonstone
+  de_jure_liege_title_id: iron_throne
+  territory_location_id: dragonstone
+  succession_law: designated_heir
+  source_refs: [fb_main]
+
+- id: lord_of_the_tides
+  name: Lord of the Tides
+  de_jure_liege_title_id: iron_throne
+  territory_location_id: driftmark
+  initial_holder_character_id: corlys_velaryon
+  succession_law: male-preference_cognatic_primogeniture
+  source_refs: [fb_main]

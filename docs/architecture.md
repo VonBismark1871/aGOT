@@ -3640,7 +3640,15 @@ This repository currently implements, in order:
   (`simulation/rng.py`), which derives every roll from `(campaign_seed,
   stream name, world_revision, roll index)` — reproducible without a
   persisted cursor, since `world_revision` is already durable state (§7).
+- **Implementation Spec 004 — Lore Compiler** (§95): pydantic schemas for
+  hand-authored YAML under `data/lore_src/` (characters, houses,
+  locations, dragons, titles), cross-reference validation, and
+  `lore.compiler.compile_lore` producing a read-only `lore.sqlite`
+  (`westeros lore compile`). Seeded with the §72-73 vertical-slice roster:
+  28 characters, 6 houses, 13 locations, 5 dragons, 3 titles — including
+  Jacaerys's disputed parentage (§56) and a deliberately vacant Prince of
+  Dragonstone (§74).
 
-No gameplay logic yet — Specs 004+ build the lore compiler, the scenario
-system, movement/time, and the MCP server on top of this foundation, in
-the order listed in §95.
+No gameplay logic yet — Specs 005+ build the scenario system, movement/
+time, and the MCP server on top of this foundation, in the order listed
+in §95.

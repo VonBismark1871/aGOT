@@ -1,0 +1,34 @@
+# The vertical-slice dragons (docs/architecture.md §81) — the four new
+# dragonseed riders plus Jacaerys's Vermax. Whether Vermax is alive and
+# how badly hurt is scenario state (docs/architecture.md's "Важное
+# сценарное решение"), not lore — lore only records the bond itself.
+
+- id: vermax
+  name: Vermax
+  rider_character_id: jacaerys_velaryon
+  hatch_year: 114
+  source_refs: [fb_main]
+
+- id: seasmoke
+  name: Seasmoke
+  rider_character_id: addam_of_hull
+  tags: [formerly_laenor_velaryons]
+  source_refs: [fb_main]
+
+- id: vermithor
+  name: Vermithor
+  rider_character_id: hugh_hammer
+  tags: [ancient, bronze_fury]
+  source_refs: [fb_main]
+
+- id: silverwing
+  name: Silverwing
+  rider_character_id: ulf_white
+  tags: [ancient]
+  source_refs: [fb_main]
+
+- id: sheepstealer
+  name: Sheepstealer
+  rider_character_id: nettles
+  tags: [wild, feral]
+  source_refs: [fb_main]

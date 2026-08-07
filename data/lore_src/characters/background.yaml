@@ -1,0 +1,27 @@
+# Deceased-before-the-story figures kept only so parentage references
+# resolve to something real (docs/architecture.md §56). Neither of these
+# has campaign state — they are not part of the playable roster.
+
+- id: laenor_velaryon
+  name: Laenor Velaryon
+  sex: male
+  house_id: house_velaryon
+  birth_year: 92
+  tags: [presumed_dead, fled_westeros]
+  source_refs: [fb_main]
+
+- id: harwin_strong
+  name: Harwin Strong
+  sex: male
+  house_id: house_strong
+  birth_year: 90
+  tags: [deceased, died_at_harrenhal]
+  source_refs: [fb_main]
+
+- id: viserys_i_targaryen
+  name: Viserys I Targaryen
+  sex: male
+  house_id: house_targaryen
+  birth_year: 77
+  tags: [deceased, former_king]
+  source_refs: [fb_main]

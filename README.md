@@ -23,6 +23,8 @@ sequence):
   migrations.
 - **Spec 003 — Deterministic RNG**: `SimulationRNG`, seeded per campaign
   with named, revision-scoped streams.
+- **Spec 004 — Lore Compiler**: `data/lore_src/` YAML → `lore.sqlite`,
+  seeded with the vertical-slice roster (`uv run westeros lore compile`).
 
 No gameplay yet.
 
@@ -39,4 +41,7 @@ uv run alembic upgrade head
 
 # ...or point at a specific file
 WESTEROS_DATABASE_URL="sqlite:///./my-campaign.sqlite" uv run alembic upgrade head
+
+# validate and compile data/lore_src/ into data/lore.sqlite
+uv run westeros lore compile
 ```

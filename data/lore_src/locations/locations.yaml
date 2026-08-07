@@ -1,0 +1,83 @@
+# Vertical-slice theatre of war (docs/architecture.md §71) plus a handful
+# of great-house seats needed only so houses.yaml has somewhere to point.
+# Routes, terrain, and travel costs are Implementation Spec 006.
+
+- id: dragonstone
+  name: Dragonstone
+  type: castle
+  region: crownlands
+  pos_x: 4421
+  pos_y: 1760
+  source_refs: [fb_main]
+
+- id: driftmark
+  name: Driftmark
+  type: castle
+  region: crownlands
+  source_refs: [fb_main]
+
+- id: hull
+  name: Hull
+  type: town
+  region: crownlands
+  source_refs: [fb_main]
+
+- id: high_tide
+  name: High Tide
+  type: ruin
+  region: crownlands
+  source_refs: [fb_main]
+
+- id: spicetown
+  name: Spicetown
+  type: ruin
+  region: crownlands
+  source_refs: [fb_main]
+
+- id: kings_landing
+  name: King's Landing
+  type: city
+  region: crownlands
+  source_refs: [fb_main]
+
+- id: duskendale
+  name: Duskendale
+  type: town
+  region: crownlands
+  source_refs: [fb_main]
+
+- id: rooks_rest
+  name: Rook's Rest
+  type: castle
+  region: crownlands
+  source_refs: [fb_main]
+
+- id: harrenhal
+  name: Harrenhal
+  type: castle
+  region: riverlands
+  source_refs: [fb_main]
+
+- id: gods_eye
+  name: Gods Eye
+  type: region
+  region: riverlands
+  source_refs: [fb_main]
+
+- id: oldtown
+  name: Oldtown
+  type: city
+  region: reach
+  source_refs: [fb_main]
+
+- id: casterly_rock
+  name: Casterly Rock
+  type: castle
+  region: westerlands
+  source_refs: [fb_main]
+
+- id: claw_isle
+  name: Claw Isle
+  type: castle
+  region: crownlands
+  source_refs: [fb_main]

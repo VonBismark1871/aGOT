@@ -1,0 +1,47 @@
+# House lore for the Spec 004 vertical slice (docs/architecture.md §72).
+# Houses are the noble houses themselves, not the wartime political
+# factions ("Blacks"/"Greens") — that split is a matter of allegiance and
+# belongs to campaign/scenario state, not immutable lore.
+
+- id: house_targaryen
+  name: House Targaryen
+  seat_location_id: dragonstone
+  region: crownlands
+  tags: [royal, dragonlords]
+  source_refs: [fb_main]
+
+- id: house_velaryon
+  name: House Velaryon
+  seat_location_id: driftmark
+  liege_house_id: house_targaryen
+  region: crownlands
+  tags: [seafaring]
+  source_refs: [fb_main]
+
+- id: house_hightower
+  name: House Hightower
+  seat_location_id: oldtown
+  region: reach
+  tags: [wealthy]
+  source_refs: [fb_main]
+
+- id: house_strong
+  name: House Strong
+  seat_location_id: harrenhal
+  liege_house_id: house_targaryen
+  region: riverlands
+  source_refs: [fb_main]
+
+- id: house_lannister
+  name: House Lannister
+  seat_location_id: casterly_rock
+  region: westerlands
+  tags: [wealthy]
+  source_refs: [fb_main]
+
+- id: house_celtigar
+  name: House Celtigar
+  seat_location_id: claw_isle
+  liege_house_id: house_targaryen
+  region: crownlands
+  source_refs: [fb_main]

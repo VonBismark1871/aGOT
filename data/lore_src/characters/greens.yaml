@@ -1,0 +1,92 @@
+# The Aegon II-aligned roster (docs/architecture.md §73).
+
+- id: aegon_ii_targaryen
+  name: Aegon II Targaryen
+  sex: male
+  house_id: house_targaryen
+  birth_year: 107
+  parentage:
+    father_id: viserys_i_targaryen
+    mother_id: alicent_hightower
+    status: confirmed
+  tags: [king, dragonrider, gravely_wounded]
+  source_refs: [fb_main]
+
+- id: aemond_targaryen
+  name: Aemond Targaryen
+  sex: male
+  house_id: house_targaryen
+  birth_year: 110
+  parentage:
+    father_id: viserys_i_targaryen
+    mother_id: alicent_hightower
+    status: confirmed
+  traits:
+    ambition: 0.8
+    cruelty: 0.55
+    courage: 0.85
+  tags: [prince_regent, dragonrider]
+  source_refs: [fb_main]
+
+- id: alicent_hightower
+  name: Alicent Hightower
+  sex: female
+  house_id: house_hightower
+  birth_year: 88
+  parentage:
+    father_id: otto_hightower
+    status: confirmed
+  tags: [queen_dowager]
+  source_refs: [fb_main]
+
+- id: helaena_targaryen
+  name: Helaena Targaryen
+  sex: female
+  house_id: house_targaryen
+  birth_year: 109
+  parentage:
+    father_id: viserys_i_targaryen
+    mother_id: alicent_hightower
+    status: confirmed
+  tags: [dragonrider]
+  source_refs: [fb_main]
+
+- id: criston_cole
+  name: Criston Cole
+  sex: male
+  birth_year: 90
+  tags: [hand_of_the_king, kingsguard]
+  source_refs: [fb_main]
+
+- id: otto_hightower
+  name: Otto Hightower
+  sex: male
+  house_id: house_hightower
+  birth_year: 64
+  tags: [former_hand_of_the_king]
+  source_refs: [fb_main]
+
+- id: larys_strong
+  name: Larys Strong
+  sex: male
+  house_id: house_strong
+  birth_year: 97
+  traits:
+    cunning: 0.9
+    honor: 0.1
+  tags: [master_of_whisperers, clubfoot]
+  source_refs: [fb_main]
+
+- id: tyland_lannister
+  name: Tyland Lannister
+  sex: male
+  house_id: house_lannister
+  birth_year: 88
+  tags: [master_of_ships]
+  source_refs: [fb_main]
+
+- id: orwyle
+  name: Orwyle
+  sex: male
+  tags: [grand_maester]
+  source_refs: [fb_main]

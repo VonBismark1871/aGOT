@@ -1,0 +1,146 @@
+# The Jacaerys-aligned roster (docs/architecture.md §73). Whether each of
+# these is alive, where they are, and what they know as of the scenario's
+# start is scenario/campaign state (Implementation Spec 005) — this file
+# only records who they are.
+
+- id: rhaenyra_targaryen
+  name: Rhaenyra Targaryen
+  sex: female
+  house_id: house_targaryen
+  birth_year: 97
+  tags: [queen, deceased_at_the_gullet]
+  source_refs: [fb_main]
+
+- id: daemon_targaryen
+  name: Daemon Targaryen
+  sex: male
+  house_id: house_targaryen
+  birth_year: 81
+  tags: [dragonrider, prince]
+  source_refs: [fb_main]
+
+- id: corlys_velaryon
+  name: Corlys Velaryon
+  sex: male
+  house_id: house_velaryon
+  birth_year: 53
+  tags: [lord_of_the_tides, sea_snake]
+  source_refs: [fb_main]
+
+- id: jacaerys_velaryon
+  name: Jacaerys Velaryon
+  sex: male
+  house_id: house_velaryon
+  birth_year: 114
+  parentage:
+    father_id: laenor_velaryon
+    mother_id: rhaenyra_targaryen
+    status: disputed
+    disputed_candidates: [harwin_strong]
+  traits:
+    ambition: 0.62
+    honor: 0.68
+    patience: 0.55
+    courage: 0.7
+  tags: [dragonrider, heir_of_dragonstone]
+  source_refs: [fb_main]
+
+- id: joffrey_velaryon
+  name: Joffrey Velaryon
+  sex: male
+  house_id: house_velaryon
+  birth_year: 117
+  parentage:
+    father_id: laenor_velaryon
+    mother_id: rhaenyra_targaryen
+    status: disputed
+    disputed_candidates: [harwin_strong]
+  tags: [dragonrider]
+  source_refs: [fb_main]
+
+- id: baela_targaryen
+  name: Baela Targaryen
+  sex: female
+  house_id: house_targaryen
+  birth_year: 120
+  parentage:
+    father_id: daemon_targaryen
+    status: confirmed
+  tags: [dragonrider]
+  source_refs: [fb_main]
+
+- id: aegon_the_younger
+  name: Aegon Targaryen (the Younger)
+  sex: male
+  house_id: house_targaryen
+  birth_year: 120
+  parentage:
+    father_id: daemon_targaryen
+    mother_id: rhaenyra_targaryen
+    status: confirmed
+  source_refs: [fb_main]
+
+- id: viserys_the_younger
+  name: Viserys Targaryen (the Younger)
+  sex: male
+  house_id: house_targaryen
+  birth_year: 122
+  parentage:
+    father_id: daemon_targaryen
+    mother_id: rhaenyra_targaryen
+    status: confirmed
+  source_refs: [fb_main]
+
+- id: addam_of_hull
+  name: Addam of Hull
+  sex: male
+  birth_year: 112
+  tags: [dragonseed, dragonrider]
+  source_refs: [fb_main]
+
+- id: alyn_of_hull
+  name: Alyn of Hull
+  sex: male
+  birth_year: 110
+  tags: [dragonseed, sailor]
+  source_refs: [fb_main]
+
+- id: nettles
+  name: Nettles
+  sex: female
+  birth_year: 113
+  tags: [dragonseed, dragonrider]
+  source_refs: [fb_main]
+
+- id: hugh_hammer
+  name: Hugh Hammer
+  sex: male
+  birth_year: 100
+  tags: [dragonseed, dragonrider, smith]
+  source_refs: [fb_main]
+
+- id: ulf_white
+  name: Ulf White
+  sex: male
+  birth_year: 96
+  tags: [dragonseed, dragonrider, sellsword]
+  source_refs: [fb_main]
+
+- id: mysaria
+  name: Mysaria
+  sex: female
+  tags: [spymaster, white_worm]
+  source_refs: [fb_main]
+
+- id: gerardys
+  name: Gerardys
+  sex: male
+  tags: [maester]
+  source_refs: [fb_main]
+
+- id: bartimos_celtigar
+  name: Bartimos Celtigar
+  sex: male
+  house_id: house_celtigar
+  tags: [lord_bannerman]
+  source_refs: [fb_main]
