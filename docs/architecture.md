@@ -3845,3 +3845,56 @@ listed in §95.
   and schedules the first upkeep tick 30 days out, and advancing 31 days
   with no player command applies every house's net income/expenses with
   no manual intervention.
+
+- **Implementation Spec 016 — Military** (§95, §34-§36): `domain/
+  military/model.py`'s `ArmyComposition` (six troop types, §34 — no
+  individual soldier objects) and `effective_power`, folding morale/
+  fatigue/supplies/cohesion into one comparable figure; `domain/military/
+  supply.py`'s pure supply-consumption/fatigue functions; `domain/
+  military/dragons.py`'s `Dragon`/`combat_power_bonus` (§36: "не просто
+  +500 army strength" — riderless contributes nothing, health/bond/
+  experience scale the rest) and `apply_battle_wound` (§36's "risks");
+  `domain/military/battle.py`'s `resolve_battle`, implementing §35's
+  input/output list as a deterministic power-ratio-plus-roll formula,
+  the same shape as `domain.diplomacy.evaluation.evaluate_offer` —
+  Claude narrates the result, it never picks a winner (§35 verbatim).
+  `domain.movement.routes.RouteGraph.shortest_path` gained an
+  `allowed_modes` filter so an army's route can exclude `"dragon"`
+  without pinning the whole path to one fixed mode.
+  `persistence/models/military.py`'s `ArmyRow` and `persistence/models/
+  dragons.py`'s `DragonRow`/`DragonStateRow` (the same identity/mutable-
+  state split as `characters`/`character_state`, applied to dragons) land
+  with a reviewed Alembic migration. `application/services/military.py`
+  is the only way `armies`/`dragon_state` rows change:
+  `raise_army`/`start_army_movement` mirror `movement.start_travel`'s
+  shape (an army's arrival is a scheduled `"army_arrival"` event
+  `advance_time` now dispatches, applying march wear before moving it —
+  no `Activity` row needed since the scheduled event's own payload
+  carries the trip's duration); `resolve_battle_between_armies` is the
+  one place a battle's domain result actually mutates both armies'
+  composition/morale and, if a dragon fought, its health — a dragon only
+  joins a fight if it's ridden by that army's own commander and present
+  at the battle's location, never inferred. `raise_army`/`move_army`/
+  `engage_battle` (Commands) and `query_known_army` (Query, plus
+  `armies_present` added to `observe_current_scene`/`query_known_
+  location` — an army standing in the open isn't a secret from anyone
+  there) are now registered MCP tools, and `game-master.md`'s toolset and
+  narration contract were updated accordingly. `scenarios/schemas.py`'s
+  `DragonOverride`/`ArmySeed` and `scenarios/loader.py` seed a
+  `DragonStateRow` for every lore dragon with a living, located rider
+  (same "not yet part of the simulation" rule a character absent from
+  `overrides.characters` follows) plus any `initial_armies.yaml` armies;
+  `gullet_jace_survives` now has two modest post-Gullet garrisons and all
+  five lore dragons docked at their riders' starting locations. Sieges
+  are explicitly out of scope (§95: "Sieges затем отдельным spec") — an
+  army outside a hostile, occupied location does nothing on its own yet.
+  Verified end to end against the real scenario: raising an army,
+  marching it by ship (never by the faster dragon route) with
+  `advance_time` completing the arrival and applying supply/fatigue wear,
+  and a battle where Vermax — seeded exactly where the scenario's own
+  overrides put Jacaerys — joins the Dragonstone garrison's fight and
+  swings it, all through the registered MCP tools.
+
+This completes every Implementation Spec through §95's own sequence
+(001-016). Sieges, intrigue, espionage, and the later phases (§89+) are
+explicitly future work, not gaps in what was promised here.

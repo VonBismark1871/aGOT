@@ -45,6 +45,51 @@ class HouseOverride(pydantic.BaseModel):
     monthly_expenses: float = 0.0
 
 
+class DragonOverride(pydantic.BaseModel):
+    """A dragon's starting mutable state (docs/architecture.md §36,
+    Implementation Spec 016). A lore dragon *absent* here still gets a
+    `dragon_state` row if it has a living, located rider — docked
+    wherever its rider starts — same as a character absent from
+    `overrides.characters` staying pure lore, not yet part of the
+    simulation; see `scenarios.loader`."""
+
+    model_config = pydantic.ConfigDict(extra="forbid")
+
+    alive: bool = True
+    location_id: str | None = None
+    health: float = pydantic.Field(default=1.0, ge=0.0, le=1.0)
+    bond: float = pydantic.Field(default=1.0, ge=0.0, le=1.0)
+    experience: float = pydantic.Field(default=0.0, ge=0.0, le=1.0)
+    combat_power: float = pydantic.Field(default=10.0, ge=0.0)
+
+
+class ArmySeed(pydantic.BaseModel):
+    """A starting `Army` (docs/architecture.md §34, Implementation Spec
+    016) — full morale/supplies/cohesion, no fatigue, garrisoned (no
+    `destination_id`) until a `move_army` command sends it somewhere."""
+
+    model_config = pydantic.ConfigDict(extra="forbid")
+
+    id: str
+    owner_house_id: str
+    commander_character_id: str | None = None
+    location_id: str
+    levies: int = pydantic.Field(default=0, ge=0)
+    men_at_arms: int = pydantic.Field(default=0, ge=0)
+    knights: int = pydantic.Field(default=0, ge=0)
+    archers: int = pydantic.Field(default=0, ge=0)
+    cavalry: int = pydantic.Field(default=0, ge=0)
+    mercenaries: int = pydantic.Field(default=0, ge=0)
+
+
+class ScenarioArmies(pydantic.BaseModel):
+    """docs/architecture.md §34, Implementation Spec 016."""
+
+    model_config = pydantic.ConfigDict(extra="forbid")
+
+    armies: tuple[ArmySeed, ...] = ()
+
+
 class ScenarioOverrides(pydantic.BaseModel):
     model_config = pydantic.ConfigDict(extra="forbid")
 
@@ -54,6 +99,7 @@ class ScenarioOverrides(pydantic.BaseModel):
     A title *absent* from this mapping keeps lore's default holder — see
     `scenarios.loader.load_scenario`."""
     houses: dict[str, HouseOverride] = pydantic.Field(default_factory=dict)
+    dragons: dict[str, DragonOverride] = pydantic.Field(default_factory=dict)
 
 
 class GoalSeed(pydantic.BaseModel):

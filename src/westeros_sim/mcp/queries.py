@@ -24,11 +24,13 @@ from westeros_sim.application.services.knowledge import (
     get_belief,
     get_claim_by_subject_predicate,
 )
+from westeros_sim.domain.military.model import TROOP_TYPES
 from westeros_sim.mcp.context import GameSession
 from westeros_sim.persistence.models.activities import ActivityRow
 from westeros_sim.persistence.models.campaign import CampaignRow
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.models.locations import LocationRow
+from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.repositories.characters import get_character, get_character_state
 from westeros_sim.persistence.repositories.locations import get_location
 
@@ -41,12 +43,14 @@ def observe_current_scene(game: GameSession) -> dict[str, Any]:
 
         location = None
         others = []
+        armies = []
         if player_state.location_id is not None:
             location_row = get_location(session, player_state.location_id)
             location = _location_dict(location_row) if location_row else None
             others = _characters_at(
                 session, player_state.location_id, exclude=game.player_character_id
             )
+            armies = _armies_at(session, player_state.location_id)
 
         return {
             "date": {
@@ -56,6 +60,7 @@ def observe_current_scene(game: GameSession) -> dict[str, Any]:
             },
             "location": location,
             "characters_present": others,
+            "armies_present": armies,
         }
 
 
@@ -120,7 +125,21 @@ def query_known_location(game: GameSession, location_id: str) -> dict[str, Any]:
         location = get_location(session, location_id)
         if location is None:
             raise ValueError(f"unknown location: {location_id!r}")
-        return _location_dict(location)
+        result = _location_dict(location)
+        result["armies_present"] = _armies_at(session, location_id)
+        return result
+
+
+def query_known_army(game: GameSession, army_id: str) -> dict[str, Any]:
+    """An army's own composition/morale/supply/fatigue/cohesion — armies
+    aren't knowledge-filtered the way character `alive` is (§14): an
+    army visibly at a location is not a secret from anyone standing
+    there, same reasoning as `characters_present`/`armies_present`."""
+    with Session(game.engine) as session:
+        army = session.get(ArmyRow, army_id)
+        if army is None:
+            raise ValueError(f"unknown army: {army_id!r}")
+        return _army_dict(army)
 
 
 def _require_character_state(session: Session, character_id: str) -> CharacterStateRow:
@@ -151,3 +170,23 @@ def _characters_at(session: Session, location_id: str, *, exclude: str) -> list[
             continue
         results.append({"id": character.id, "name": character.name})
     return results
+
+
+def _armies_at(session: Session, location_id: str) -> list[dict[str, Any]]:
+    stmt = select(ArmyRow).where(ArmyRow.location_id == location_id)
+    return [_army_dict(army) for army in session.execute(stmt).scalars().all()]
+
+
+def _army_dict(army: ArmyRow) -> dict[str, Any]:
+    return {
+        "id": army.id,
+        "owner_house_id": army.owner_house_id,
+        "commander_character_id": army.commander_character_id,
+        "location_id": army.location_id,
+        "destination_id": army.destination_id,
+        "composition": {troop_type: getattr(army, troop_type) for troop_type in TROOP_TYPES},
+        "morale": army.morale,
+        "supplies": army.supplies,
+        "fatigue": army.fatigue,
+        "cohesion": army.cohesion,
+    }

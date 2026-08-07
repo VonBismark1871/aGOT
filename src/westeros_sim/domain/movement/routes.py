@@ -36,6 +36,19 @@ class RouteEdge:
             return None
         return min(self.travel_days, key=self.travel_days.get)  # type: ignore[arg-type]
 
+    def fastest_allowed_mode(self, allowed_modes: frozenset[str] | None) -> str | None:
+        """The fastest mode on this edge restricted to `allowed_modes`
+        (every mode if `None`) — an army can't march by `"dragon"`, for
+        instance, even if it's this edge's fastest way across."""
+        candidates = {
+            mode: days
+            for mode, days in self.travel_days.items()
+            if allowed_modes is None or mode in allowed_modes
+        }
+        if not candidates:
+            return None
+        return min(candidates, key=candidates.get)  # type: ignore[arg-type]
+
 
 @dataclass(frozen=True)
 class RoutePlan:
@@ -60,12 +73,24 @@ class RouteGraph:
             )
 
     def shortest_path(
-        self, origin: str, destination: str, *, mode: str | None = None
+        self,
+        origin: str,
+        destination: str,
+        *,
+        mode: str | None = None,
+        allowed_modes: Iterable[str] | None = None,
     ) -> RoutePlan | None:
         """Dijkstra's algorithm. Returns `None` if `destination` is
-        unreachable from `origin` (at all, or by `mode` specifically)."""
+        unreachable from `origin` (at all, or by `mode`/`allowed_modes`
+        specifically). `allowed_modes` restricts which modes may be used
+        when `mode` isn't fixed — an army's `move_army` uses this to rule
+        out `"dragon"` without pinning the route to one specific mode
+        (Implementation Spec 016); `mode` and `allowed_modes` together is
+        redundant but not an error, `mode` wins."""
         if origin == destination:
             return RoutePlan(origin, destination, (origin,), (), 0.0)
+
+        allowed = frozenset(allowed_modes) if allowed_modes is not None else None
 
         best_days: dict[str, float] = {origin: 0.0}
         best_path: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
@@ -84,14 +109,18 @@ class RouteGraph:
                 return RoutePlan(origin, destination, hops, modes_used, days_so_far)
 
             for edge in self._adjacency.get(node, ()):
-                edge_days = edge.days_for(mode)
+                if mode is not None:
+                    edge_days = edge.days_for(mode)
+                    used_mode = mode
+                else:
+                    used_mode = edge.fastest_allowed_mode(allowed)
+                    edge_days = edge.travel_days.get(used_mode) if used_mode else None
                 if edge_days is None:
                     continue
                 candidate_days = days_so_far + edge_days
                 if candidate_days < best_days.get(edge.to_id, float("inf")):
                     best_days[edge.to_id] = candidate_days
                     prior_hops, prior_modes = best_path[node]
-                    used_mode = mode if mode is not None else edge.fastest_mode()
                     best_path[edge.to_id] = (
                         (*prior_hops, edge.to_id),
                         (*prior_modes, used_mode),

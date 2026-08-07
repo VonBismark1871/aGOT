@@ -9,7 +9,8 @@ by whoever launches the server (`westeros mcp serve`, Spec 008's
 
 This toolset is intentionally small (§39: "не давать Claude 100
 инструментов"): four read-only/action tools plus `make_diplomatic_offer`
-(Spec 013). More are added by later specs as their domain systems land —
+(Spec 013) and `raise_army`/`move_army`/`engage_battle`/`query_known_army`
+(Spec 016). More are added by later specs as their domain systems land —
 `speak_to`, `issue_order`, and so on.
 """
 
@@ -50,8 +51,15 @@ def build_server(game: GameSession) -> MCPServer:
 
     @server.tool()
     def query_known_location(location_id: str) -> dict:
-        """Look up a location by id: name, type, region."""
+        """Look up a location by id: name, type, region, and any armies
+        present there."""
         return queries.query_known_location(game, location_id)
+
+    @server.tool()
+    def query_known_army(army_id: str) -> dict:
+        """Look up an army by id: owner, commander, location, troop
+        composition, morale, supplies, fatigue, cohesion."""
+        return queries.query_known_army(game, army_id)
 
     @server.tool()
     def travel(destination_id: str, mode: str | None = None) -> dict:
@@ -95,6 +103,62 @@ def build_server(game: GameSession) -> MCPServer:
             recognition=recognition,
             non_aggression=non_aggression,
             gold_promised=gold_promised,
+        )
+
+    @server.tool()
+    def raise_army(
+        army_id: str,
+        owner_house_id: str,
+        location_id: str,
+        commander_character_id: str | None = None,
+        levies: int = 0,
+        men_at_arms: int = 0,
+        knights: int = 0,
+        archers: int = 0,
+        cavalry: int = 0,
+        mercenaries: int = 0,
+    ) -> dict:
+        """Raise a new army for a house at a location, with the given
+        troop composition. An army needs at least one soldier."""
+        return commands.raise_army(
+            game,
+            army_id,
+            owner_house_id,
+            location_id,
+            commander_character_id=commander_character_id,
+            levies=levies,
+            men_at_arms=men_at_arms,
+            knights=knights,
+            archers=archers,
+            cavalry=cavalry,
+            mercenaries=mercenaries,
+        )
+
+    @server.tool()
+    def move_army(army_id: str, destination_id: str) -> dict:
+        """March an army toward another location by horse or ship (never
+        by dragon). Starts the march; call advance_time to let it play
+        out, same as travel."""
+        return commands.move_army(game, army_id, destination_id)
+
+    @server.tool()
+    def engage_battle(
+        attacker_army_id: str,
+        defender_army_id: str,
+        attacker_dragon_id: str | None = None,
+        defender_dragon_id: str | None = None,
+    ) -> dict:
+        """Order one army to attack another at the same location. Both
+        armies must belong to different houses. A dragon may join either
+        side only if it's ridden by that army's own commander and
+        present at the same location. The simulation decides the
+        winner — not you."""
+        return commands.engage_battle(
+            game,
+            attacker_army_id,
+            defender_army_id,
+            attacker_dragon_id=attacker_dragon_id,
+            defender_dragon_id=defender_dragon_id,
         )
 
     return server

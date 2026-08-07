@@ -71,3 +71,23 @@ def test_graph_is_undirected() -> None:
     backward = graph.shortest_path("b", "a", mode="ship")
     assert forward is not None and backward is not None
     assert forward.total_days == backward.total_days
+
+
+def test_allowed_modes_excludes_dragon_for_an_army() -> None:
+    # unrestricted, a->b is fastest by dragon (0.2 days); an army
+    # restricted to {"horse", "ship"} has to use the slower ship instead
+    plan = _graph().shortest_path("a", "b", allowed_modes=("horse", "ship"))
+    assert plan is not None
+    assert plan.total_days == 1.0
+    assert plan.modes_used == ("ship",)
+
+
+def test_allowed_modes_can_make_a_dragon_only_edge_unreachable() -> None:
+    graph = RouteGraph([RouteEdge("a_c", "a", "c", ("dragon",), {"dragon": 1.0})])
+    assert graph.shortest_path("a", "c", allowed_modes=("horse", "ship")) is None
+
+
+def test_allowed_modes_is_ignored_when_mode_is_also_given() -> None:
+    plan = _graph().shortest_path("a", "b", mode="dragon", allowed_modes=("horse", "ship"))
+    assert plan is not None
+    assert plan.modes_used == ("dragon",)

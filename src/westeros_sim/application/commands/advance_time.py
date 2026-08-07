@@ -13,13 +13,13 @@ Time advances one day at a time so a scheduled event due partway through
 a multi-day request still fires on the right day, not all at once at the
 end.
 
-Also processes `"strategic_tick"` events (Implementation Spec 014) and
-`"monthly_upkeep"` events (Spec 015), rescheduling each so the world
-keeps evolving whether or not the player is watching (§86). Unlike a
-travel arrival, neither counts as an `until_interruption` stop by
-itself — the player asked to skip ahead to something that concerns
-*them*, not to see every NPC's every move or every house's monthly
-ledger; both still show up in event history via a query.
+Also processes `"strategic_tick"` events (Implementation Spec 014),
+`"monthly_upkeep"` events (Spec 015), and `"army_arrival"` events (Spec
+016), rescheduling the self-sustaining ticks so the world keeps evolving
+whether or not the player is watching (§86). An army's arrival *does*
+count as an `until_interruption` stop, same as a character's — it's
+exactly as much "something the player asked to see" as their own travel
+arrival.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ import uuid
 from sqlalchemy.orm import Session
 
 from westeros_sim.application.commands.base import Command, CommandHandler, CommandResult
+from westeros_sim.application.services.military import complete_army_arrival
 from westeros_sim.domain.errors import PreconditionError
 from westeros_sim.domain.events import Event
 from westeros_sim.domain.time import GameDate
@@ -102,6 +103,18 @@ class AdvanceTimeHandler(CommandHandler[Command]):
                     schedule_next_monthly_upkeep(
                         session, after=current_date, house_ids=house_ids
                     )
+                elif scheduled.type == "army_arrival":
+                    event = complete_army_arrival(
+                        tx,
+                        army_id=scheduled.payload["army_id"],
+                        duration_days=scheduled.payload["duration_days"],
+                        arrival_date=current_date,
+                    )
+                    created_events.append(event)
+                    note = f"{scheduled.payload['army_id']} arrives at {event.location_id}."
+                    observations.append(note)
+                    if until_interruption:
+                        interruptions.append(note)
                 else:  # pragma: no cover - no other scheduled event types exist yet
                     raise PreconditionError(f"unknown scheduled event type {scheduled.type!r}")
 

@@ -117,3 +117,94 @@ def test_make_diplomatic_offer_is_callable_through_the_mcp_tool(game: GameSessio
         gold_promised=100.0,
     )
     assert result["status"] in ("success", "failure")
+
+
+def test_raise_army_is_callable_through_the_mcp_tool(game: GameSession) -> None:
+    result = _call(
+        game,
+        "raise_army",
+        army_id="test_army_1",
+        owner_house_id="house_targaryen",
+        location_id="dragonstone",
+        commander_character_id="jacaerys_velaryon",
+        levies=500,
+        knights=20,
+    )
+    assert result["status"] == "success"
+
+    army = _call(game, "query_known_army", army_id="test_army_1")
+    assert army["composition"]["levies"] == 500
+    assert army["composition"]["knights"] == 20
+    assert army["owner_house_id"] == "house_targaryen"
+
+
+def test_query_known_location_lists_armies_present(game: GameSession) -> None:
+    _call(
+        game,
+        "raise_army",
+        army_id="test_army_1",
+        owner_house_id="house_targaryen",
+        location_id="dragonstone",
+        levies=500,
+    )
+    location = _call(game, "query_known_location", location_id="dragonstone")
+    # the scenario itself already garrisons dragonstone (initial_armies.yaml)
+    assert "test_army_1" in {a["id"] for a in location["armies_present"]}
+
+
+def test_move_army_then_advance_time_arrives(game: GameSession) -> None:
+    _call(
+        game,
+        "raise_army",
+        army_id="test_army_1",
+        owner_house_id="house_targaryen",
+        location_id="dragonstone",
+        levies=500,
+    )
+    move_result = _call(
+        game, "move_army", army_id="test_army_1", destination_id="driftmark"
+    )
+    assert move_result["status"] == "success"
+
+    army = _call(game, "query_known_army", army_id="test_army_1")
+    assert army["location_id"] == "dragonstone"  # not arrived yet
+    assert army["destination_id"] == "driftmark"
+
+    advance_result = _call(game, "advance_time", until_interruption=True)
+    assert advance_result["status"] == "success"
+
+    army = _call(game, "query_known_army", army_id="test_army_1")
+    assert army["location_id"] == "driftmark"
+    assert army["destination_id"] is None
+
+
+def test_engage_battle_is_callable_through_the_mcp_tool(game: GameSession) -> None:
+    _call(
+        game,
+        "raise_army",
+        army_id="attacker",
+        owner_house_id="house_targaryen",
+        location_id="dragonstone",
+        levies=1000,
+    )
+    _call(
+        game,
+        "raise_army",
+        army_id="defender",
+        owner_house_id="house_velaryon",
+        location_id="dragonstone",
+        levies=100,
+    )
+    result = _call(game, "engage_battle", attacker_army_id="attacker", defender_army_id="defender")
+    assert result["status"] == "success"
+
+    attacker = _call(game, "query_known_army", army_id="attacker")
+    defender = _call(game, "query_known_army", army_id="defender")
+    assert sum(attacker["composition"].values()) < 1000
+    assert sum(defender["composition"].values()) < 100
+
+
+def test_query_known_army_rejects_unknown_id(game: GameSession) -> None:
+    server = build_server(game)
+    with pytest.raises(ToolError):
+        asyncio.run(server.call_tool("query_known_army", {"army_id": "nobody"}))

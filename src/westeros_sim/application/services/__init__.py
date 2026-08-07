@@ -10,6 +10,8 @@ there is no `query_world_truth` MCP tool either. `memory.form_memory`
 follows the same pattern as relationships — always tied to the `Event`
 a memory is about. `economy.spend`/`deposit`/`transfer` are the only way
 `house_treasuries.gold` changes, and `spend` enforces solvency.
+`military.raise_army`/`start_army_movement`/`resolve_battle_between_armies`
+are the only way `armies`/`dragon_state` rows change.
 """
 
 from westeros_sim.application.services.economy import (
@@ -30,6 +32,15 @@ from westeros_sim.application.services.memory import (
     list_memories,
     retrieve_relevant_memories,
 )
+from westeros_sim.application.services.military import (
+    complete_army_arrival,
+    get_army,
+    list_armies_at_location,
+    load_dragon,
+    raise_army,
+    resolve_battle_between_armies,
+    start_army_movement,
+)
 from westeros_sim.application.services.movement import load_route_graph, start_travel
 from westeros_sim.application.services.relationships import (
     apply_relationship_change,
@@ -40,19 +51,26 @@ from westeros_sim.application.services.relationships import (
 __all__ = [
     "apply_relationship_change",
     "check_solvency",
+    "complete_army_arrival",
     "deposit",
     "form_memory",
+    "get_army",
     "get_belief",
     "get_claim",
     "get_claim_by_subject_predicate",
     "get_relationship",
     "get_relationship_history",
     "get_treasury",
+    "list_armies_at_location",
     "list_memories",
+    "load_dragon",
     "load_route_graph",
+    "raise_army",
     "record_belief",
+    "resolve_battle_between_armies",
     "retrieve_relevant_memories",
     "spend",
+    "start_army_movement",
     "start_travel",
     "transfer",
 ]

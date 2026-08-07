@@ -1,0 +1,19 @@
+# Starting armies (docs/architecture.md §34, Implementation Spec 016).
+# Modest post-Gullet garrisons, not a staged battle — House Velaryon's is
+# deliberately small, reflecting the same fleet losses that leave its
+# treasury running a deficit (overrides.yaml).
+
+armies:
+  - id: army_dragonstone_garrison
+    owner_house_id: house_targaryen
+    commander_character_id: jacaerys_velaryon
+    location_id: dragonstone
+    levies: 800
+    men_at_arms: 200
+    knights: 30
+
+  - id: army_driftmark_garrison
+    owner_house_id: house_velaryon
+    location_id: driftmark
+    levies: 300
+    men_at_arms: 50

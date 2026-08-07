@@ -18,6 +18,11 @@ from sqlalchemy.orm import Session
 from westeros_sim.application.commands.advance_time import AdvanceTimeHandler
 from westeros_sim.application.commands.base import Command, execute_command
 from westeros_sim.application.commands.diplomacy import MakeDiplomaticOfferHandler
+from westeros_sim.application.commands.military import (
+    EngageBattleHandler,
+    MoveArmyHandler,
+    RaiseArmyHandler,
+)
 from westeros_sim.application.commands.travel import TravelHandler
 from westeros_sim.mcp.context import GameSession
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
@@ -90,4 +95,84 @@ def make_diplomatic_offer(
     with Session(game.engine) as session:
         tx = SqlAlchemyWorldTransaction(session)
         result = execute_command(command, MakeDiplomaticOfferHandler(), tx)
+    return result.model_dump(mode="json")
+
+
+def raise_army(
+    game: GameSession,
+    army_id: str,
+    owner_house_id: str,
+    location_id: str,
+    *,
+    commander_character_id: str | None = None,
+    levies: int = 0,
+    men_at_arms: int = 0,
+    knights: int = 0,
+    archers: int = 0,
+    cavalry: int = 0,
+    mercenaries: int = 0,
+) -> dict[str, Any]:
+    command = Command(
+        command_id=f"cmd_{uuid.uuid4().hex}",
+        type="raise_army",
+        actor_id=game.player_character_id,
+        idempotency_key=f"idem_{uuid.uuid4().hex}",
+        payload={
+            "army_id": army_id,
+            "owner_house_id": owner_house_id,
+            "commander_character_id": commander_character_id,
+            "location_id": location_id,
+            "composition": {
+                "levies": levies,
+                "men_at_arms": men_at_arms,
+                "knights": knights,
+                "archers": archers,
+                "cavalry": cavalry,
+                "mercenaries": mercenaries,
+            },
+        },
+    )
+    with Session(game.engine) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(command, RaiseArmyHandler(), tx)
+    return result.model_dump(mode="json")
+
+
+def move_army(game: GameSession, army_id: str, destination_id: str) -> dict[str, Any]:
+    command = Command(
+        command_id=f"cmd_{uuid.uuid4().hex}",
+        type="move_army",
+        actor_id=game.player_character_id,
+        idempotency_key=f"idem_{uuid.uuid4().hex}",
+        payload={"army_id": army_id, "destination_id": destination_id},
+    )
+    with Session(game.engine) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(command, MoveArmyHandler(), tx)
+    return result.model_dump(mode="json")
+
+
+def engage_battle(
+    game: GameSession,
+    attacker_army_id: str,
+    defender_army_id: str,
+    *,
+    attacker_dragon_id: str | None = None,
+    defender_dragon_id: str | None = None,
+) -> dict[str, Any]:
+    command = Command(
+        command_id=f"cmd_{uuid.uuid4().hex}",
+        type="engage_battle",
+        actor_id=game.player_character_id,
+        idempotency_key=f"idem_{uuid.uuid4().hex}",
+        payload={
+            "attacker_army_id": attacker_army_id,
+            "defender_army_id": defender_army_id,
+            "attacker_dragon_id": attacker_dragon_id,
+            "defender_dragon_id": defender_dragon_id,
+        },
+    )
+    with Session(game.engine) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(command, EngageBattleHandler(), tx)
     return result.model_dump(mode="json")

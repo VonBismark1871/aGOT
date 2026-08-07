@@ -21,6 +21,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from westeros_sim.lore.loader import list_characters as list_lore_characters
+from westeros_sim.lore.loader import list_dragons as list_lore_dragons
 from westeros_sim.lore.loader import list_houses as list_lore_houses
 from westeros_sim.lore.loader import list_locations as list_lore_locations
 from westeros_sim.lore.loader import list_routes as list_lore_routes
@@ -29,13 +30,16 @@ from westeros_sim.lore.loader import open_lore_engine
 from westeros_sim.persistence.engine import bootstrap_campaign
 from westeros_sim.persistence.invariants import check_invariants
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
+from westeros_sim.persistence.models.dragons import DragonRow, DragonStateRow
 from westeros_sim.persistence.models.goals import GoalRow
 from westeros_sim.persistence.models.houses import HouseTreasuryRow
 from westeros_sim.persistence.models.knowledge import BeliefRow, ClaimRow
 from westeros_sim.persistence.models.locations import LocationRow
+from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.models.routes import RouteRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
 from westeros_sim.scenarios.schemas import (
+    ScenarioArmies,
     ScenarioGoals,
     ScenarioKnowledge,
     ScenarioManifest,
@@ -59,6 +63,7 @@ class Scenario:
     overrides: ScenarioOverrides
     knowledge: ScenarioKnowledge
     goals: ScenarioGoals
+    armies: ScenarioArmies
 
 
 def load_scenario(scenario_dir: Path) -> Scenario:
@@ -76,7 +81,13 @@ def load_scenario(scenario_dir: Path) -> Scenario:
     goals_raw = _read_yaml(goals_path) if goals_path.exists() else {}
     goals = ScenarioGoals.model_validate(goals_raw)
 
-    return Scenario(manifest=manifest, overrides=overrides, knowledge=knowledge, goals=goals)
+    armies_path = scenario_dir / "initial_armies.yaml"
+    armies_raw = _read_yaml(armies_path) if armies_path.exists() else {}
+    armies = ScenarioArmies.model_validate(armies_raw)
+
+    return Scenario(
+        manifest=manifest, overrides=overrides, knowledge=knowledge, goals=goals, armies=armies
+    )
 
 
 def bootstrap_campaign_from_scenario(
@@ -96,10 +107,11 @@ def bootstrap_campaign_from_scenario(
         lore_titles = {t.id: t for t in list_lore_titles(lore_session)}
         lore_routes = {r.id: r for r in list_lore_routes(lore_session)}
         lore_houses = {h.id: h for h in list_lore_houses(lore_session)}
+        lore_dragons = {d.id: d for d in list_lore_dragons(lore_session)}
     lore_engine.dispose()
 
     errors = _validate_scenario(
-        scenario, lore_characters, lore_locations, lore_titles, lore_houses
+        scenario, lore_characters, lore_locations, lore_titles, lore_houses, lore_dragons
     )
     if errors:
         raise ScenarioValidationError(errors)
@@ -145,6 +157,15 @@ def bootstrap_campaign_from_scenario(
                     monthly_expenses=override.monthly_expenses if override else 0.0,
                 )
             )
+        for dragon_id, lore_dragon in lore_dragons.items():
+            session.add(
+                DragonRow(
+                    id=dragon_id,
+                    name=lore_dragon.name,
+                    rider_character_id=lore_dragon.rider_character_id,
+                    hatch_year=lore_dragon.hatch_year,
+                )
+            )
         for route in lore_routes.values():
             session.add(
                 RouteRow(
@@ -175,6 +196,53 @@ def bootstrap_campaign_from_scenario(
             else:
                 holder_id = lore_title.initial_holder_character_id
             session.add(TitleHolderRow(title_id=title_id, holder_character_id=holder_id))
+
+        for dragon_id, lore_dragon in lore_dragons.items():
+            override = scenario.overrides.dragons.get(dragon_id)
+            rider_id = lore_dragon.rider_character_id
+            rider_override = scenario.overrides.characters.get(rider_id) if rider_id else None
+            rider_location = (
+                rider_override.location_id if rider_override and rider_override.alive else None
+            )
+            if override is None and rider_location is None:
+                # no explicit state and no living, located rider to infer
+                # one from — this dragon isn't part of the scenario yet,
+                # same as a character absent from overrides.characters
+                continue
+            if override is not None:
+                session.add(
+                    DragonStateRow(
+                        dragon_id=dragon_id,
+                        alive=override.alive,
+                        location_id=override.location_id
+                        if override.location_id is not None
+                        else rider_location,
+                        health=override.health,
+                        bond=override.bond,
+                        experience=override.experience,
+                        combat_power=override.combat_power,
+                    )
+                )
+            else:
+                session.add(
+                    DragonStateRow(dragon_id=dragon_id, alive=True, location_id=rider_location)
+                )
+
+        for army in scenario.armies.armies:
+            session.add(
+                ArmyRow(
+                    id=army.id,
+                    owner_house_id=army.owner_house_id,
+                    commander_character_id=army.commander_character_id,
+                    location_id=army.location_id,
+                    levies=army.levies,
+                    men_at_arms=army.men_at_arms,
+                    knights=army.knights,
+                    archers=army.archers,
+                    cavalry=army.cavalry,
+                    mercenaries=army.mercenaries,
+                )
+            )
 
         session.flush()
 
@@ -255,6 +323,7 @@ def _validate_scenario(
     lore_locations: dict,
     lore_titles: dict,
     lore_houses: dict,
+    lore_dragons: dict,
 ) -> list[str]:
     errors: list[str] = []
 
@@ -293,6 +362,15 @@ def _validate_scenario(
     for house_id in scenario.overrides.houses:
         if house_id not in lore_houses:
             errors.append(f"overrides.yaml: unknown house id {house_id!r}")
+
+    for dragon_id, dragon_override in scenario.overrides.dragons.items():
+        if dragon_id not in lore_dragons:
+            errors.append(f"overrides.yaml: unknown dragon id {dragon_id!r}")
+        location_id = dragon_override.location_id
+        if location_id is not None and location_id not in lore_locations:
+            errors.append(
+                f"overrides.yaml: dragon {dragon_id!r} has unknown location_id {location_id!r}"
+            )
 
     claim_ids: set[str] = set()
     for claim in scenario.knowledge.claims:
@@ -335,5 +413,29 @@ def _validate_scenario(
                     f"initial_goals.yaml: goal {goal.id!r} has unknown target_id "
                     f"{goal.target_id!r}"
                 )
+
+    army_ids: set[str] = set()
+    for army in scenario.armies.armies:
+        if army.id in army_ids:
+            errors.append(f"initial_armies.yaml: duplicate army id {army.id!r}")
+        army_ids.add(army.id)
+        if army.owner_house_id not in lore_houses:
+            errors.append(
+                f"initial_armies.yaml: army {army.id!r} has unknown "
+                f"owner_house_id {army.owner_house_id!r}"
+            )
+        if army.location_id not in lore_locations:
+            errors.append(
+                f"initial_armies.yaml: army {army.id!r} has unknown "
+                f"location_id {army.location_id!r}"
+            )
+        if (
+            army.commander_character_id is not None
+            and army.commander_character_id not in lore_characters
+        ):
+            errors.append(
+                f"initial_armies.yaml: army {army.id!r} has unknown "
+                f"commander_character_id {army.commander_character_id!r}"
+            )
 
     return errors

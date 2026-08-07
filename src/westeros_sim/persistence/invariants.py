@@ -13,14 +13,17 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from westeros_sim.domain.military import TROOP_TYPES
 from westeros_sim.domain.relationships import MAX_VALUE, MIN_VALUE, RELATIONSHIP_DIMENSIONS
 from westeros_sim.persistence.models.campaign import CampaignRow
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
+from westeros_sim.persistence.models.dragons import DragonStateRow
 from westeros_sim.persistence.models.events import EventRow
 from westeros_sim.persistence.models.goals import GoalRow
 from westeros_sim.persistence.models.houses import HouseTreasuryRow
 from westeros_sim.persistence.models.knowledge import BeliefRow
 from westeros_sim.persistence.models.memory import MemoryRow
+from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.models.relationships import RelationshipRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
 
@@ -38,6 +41,10 @@ def check_invariants(session: Session) -> list[str]:
     violations.extend(_check_belief_confidence_in_range(session))
     violations.extend(_check_memory_values_in_range(session))
     violations.extend(_check_treasury_gold_non_negative(session))
+    violations.extend(_check_army_values_in_range(session))
+    violations.extend(_check_army_troop_counts_non_negative(session))
+    violations.extend(_check_alive_dragons_have_location(session))
+    violations.extend(_check_dragon_state_values_in_range(session))
     return violations
 
 
@@ -139,4 +146,49 @@ def _check_treasury_gold_non_negative(session: Session) -> list[str]:
     for treasury in session.execute(select(HouseTreasuryRow)).scalars():
         if treasury.gold < 0:
             violations.append(f"house {treasury.house_id} treasury is negative: {treasury.gold}")
+    return violations
+
+
+def _check_army_values_in_range(session: Session) -> list[str]:
+    violations = []
+    for army in session.execute(select(ArmyRow)).scalars():
+        for field_name, bounds in (
+            ("morale", (0.0, 1.0)),
+            ("supplies", (0.0, 1.0)),
+            ("fatigue", (0.0, 1.0)),
+            ("cohesion", (0.0, 1.0)),
+        ):
+            value = getattr(army, field_name)
+            if not bounds[0] <= value <= bounds[1]:
+                violations.append(f"army {army.id} {field_name}={value} is outside {bounds}")
+    return violations
+
+
+def _check_army_troop_counts_non_negative(session: Session) -> list[str]:
+    violations = []
+    for army in session.execute(select(ArmyRow)).scalars():
+        for troop_type in TROOP_TYPES:
+            count = getattr(army, troop_type)
+            if count < 0:
+                violations.append(f"army {army.id} {troop_type}={count} is negative")
+    return violations
+
+
+def _check_alive_dragons_have_location(session: Session) -> list[str]:
+    violations = []
+    for state in session.execute(select(DragonStateRow)).scalars():
+        if state.alive and state.location_id is None:
+            violations.append(f"dragon {state.dragon_id} is alive but has no location")
+    return violations
+
+
+def _check_dragon_state_values_in_range(session: Session) -> list[str]:
+    violations = []
+    for state in session.execute(select(DragonStateRow)).scalars():
+        for field_name in ("health", "bond", "experience"):
+            value = getattr(state, field_name)
+            if not 0.0 <= value <= 1.0:
+                violations.append(
+                    f"dragon {state.dragon_id} {field_name}={value} is outside [0.0, 1.0]"
+                )
     return violations

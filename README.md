@@ -67,6 +67,17 @@ sequence):
   pattern as the strategic tick. All six lore houses in
   `gullet_jace_survives` now have real starting treasuries, House
   Velaryon running a deficit after the Gullet cost it its fleet.
+- **Spec 016 — Military**: armies (six troop types, morale/supplies/
+  fatigue/cohesion) and dragons (identity/state split, same pattern as
+  characters) with a deterministic battle resolver — same power-ratio-
+  plus-roll shape as diplomacy's persuasion score, so the simulation
+  decides the winner, never Claude. `raise_army`, `move_army` (marches by
+  horse/ship, never by dragon), and `engage_battle` (a dragon joins only
+  if it's ridden by that army's commander and present at the battle) are
+  now MCP tools, alongside a `query_known_army` lookup and `armies_present`
+  on the location/scene queries. `gullet_jace_survives` starts with two
+  post-Gullet garrisons and all five lore dragons docked at their riders.
+  This completes every Implementation Spec through §95 (001-016).
 
 ## Playing
 
