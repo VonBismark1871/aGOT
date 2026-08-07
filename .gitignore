@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+.venv/
+.env
+
+# runtime saves — never committed
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+/data/campaigns/
