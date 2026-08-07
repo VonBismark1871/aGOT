@@ -3704,6 +3704,23 @@ This repository currently implements, in order:
   global/user MCP server config can't leak extra tools into a play
   session (defense in depth, §50).
 
-No gameplay logic yet beyond movement — Specs 009+ build relationships,
-NPC goals, knowledge, memory, diplomacy, autonomous simulation, economy,
-and military on top of this foundation, in the order listed in §95.
+- **Implementation Spec 009 — Relationship System** (§95): directed,
+  multidimensional relationships (§11: affection, trust, respect, fear,
+  obligation, resentment, each clamped to [-100, 100]) via
+  `RelationshipRow` (current state) and `RelationshipChangeRow` (history
+  with a `reason` and the causing `event_id` — never null, which is what
+  "changes only through domain events" means in practice: no mutation
+  without a concrete, already-recorded event to justify it). The only
+  way to write either table is
+  `application.services.relationships.apply_relationship_change`, called
+  by a `CommandHandler`, never exposed as an MCP tool (CLAUDE.md rule 3
+  made concrete). `append_event` now flushes immediately so a same-
+  transaction `RelationshipChangeRow.event_id` foreign key is always
+  satisfiable regardless of SQLAlchemy's otherwise-unspecified insert
+  order. No command produces a relationship change yet — Spec 010 reads
+  relationships for NPC utility scoring, Spec 013 (diplomacy) is the
+  first to write them from a player-facing action.
+
+No gameplay logic yet beyond movement — Specs 010+ build NPC goals,
+knowledge, memory, diplomacy, autonomous simulation, economy, and
+military on top of this foundation, in the order listed in §95.

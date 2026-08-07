@@ -13,9 +13,11 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from westeros_sim.domain.relationships import MAX_VALUE, MIN_VALUE, RELATIONSHIP_DIMENSIONS
 from westeros_sim.persistence.models.campaign import CampaignRow
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.models.events import EventRow
+from westeros_sim.persistence.models.relationships import RelationshipRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
 
 
@@ -27,6 +29,7 @@ def check_invariants(session: Session) -> list[str]:
     violations.extend(_check_alive_characters_have_location(session))
     violations.extend(_check_event_actors_exist(session))
     violations.extend(_check_title_holders_are_alive(session))
+    violations.extend(_check_relationship_values_in_range(session))
     return violations
 
 
@@ -70,4 +73,17 @@ def _check_title_holders_are_alive(session: Session) -> list[str]:
                 f"title {holder.title_id} is held by "
                 f"{holder.holder_character_id!r}, who is not alive"
             )
+    return violations
+
+
+def _check_relationship_values_in_range(session: Session) -> list[str]:
+    violations = []
+    for relationship in session.execute(select(RelationshipRow)).scalars():
+        for dimension in RELATIONSHIP_DIMENSIONS:
+            value = getattr(relationship, dimension)
+            if not MIN_VALUE <= value <= MAX_VALUE:
+                violations.append(
+                    f"relationship {relationship.subject_id}->{relationship.object_id} "
+                    f"{dimension}={value} is outside [{MIN_VALUE}, {MAX_VALUE}]"
+                )
     return violations

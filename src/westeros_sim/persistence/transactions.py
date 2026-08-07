@@ -64,6 +64,12 @@ class SqlAlchemyWorldTransaction(WorldTransaction):
                 recorded_at=dt.datetime.now(dt.UTC),
             )
         )
+        # Flushed immediately (not just added) so anything a handler adds
+        # afterwards with a FOREIGN KEY on events.id — e.g. a
+        # RelationshipChangeRow's event_id — satisfies that constraint
+        # regardless of SQLAlchemy's otherwise-unspecified insert order
+        # for unrelated mapped classes within the same flush.
+        self._session.flush()
 
     def record_command(self, command: CommandEnvelope) -> None:
         self._require_open()

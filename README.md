@@ -37,6 +37,9 @@ sequence):
   Code session as the restricted `game-master` agent (no Write/Edit/Bash,
   only the six MCP tools above), bootstrapping a campaign first if none
   exists.
+- **Spec 009 — Relationship System**: directed, multidimensional,
+  explained relationships (`application.services.relationships`) — no
+  MCP tool writes them; not yet wired into any command's effects.
 
 ## Playing
 

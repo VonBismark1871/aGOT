@@ -6,8 +6,10 @@ follow the identity/mutable-state split from §9; `locations` and `routes`
 are the travel graph (§25-§26); `activities` are long-running actions
 (§24) and `scheduled_events` is the scheduler's queue (§23) — both land
 with Spec 006; `title_holders` tracks current title ownership seeded by a
-scenario (§28-29, Spec 005); `events` is the append-only ledger (§6, §20);
-`command_log` is every committed command (§6, §42).
+scenario (§28-29, Spec 005); `relationships`/`relationship_changes` are
+directed, multidimensional, and explained (§11, Spec 009); `events` is
+the append-only ledger (§6, §20); `command_log` is every committed
+command (§6, §42).
 """
 
 from westeros_sim.persistence.models.activities import ActivityRow
@@ -17,6 +19,7 @@ from westeros_sim.persistence.models.characters import CharacterRow, CharacterSt
 from westeros_sim.persistence.models.command_log import CommandLogRow
 from westeros_sim.persistence.models.events import EventRow
 from westeros_sim.persistence.models.locations import LocationRow
+from westeros_sim.persistence.models.relationships import RelationshipChangeRow, RelationshipRow
 from westeros_sim.persistence.models.routes import RouteRow
 from westeros_sim.persistence.models.scheduled_events import ScheduledEventRow
 from westeros_sim.persistence.models.titles import TitleHolderRow
@@ -30,6 +33,8 @@ __all__ = [
     "CommandLogRow",
     "EventRow",
     "LocationRow",
+    "RelationshipChangeRow",
+    "RelationshipRow",
     "RouteRow",
     "ScheduledEventRow",
     "TitleHolderRow",
