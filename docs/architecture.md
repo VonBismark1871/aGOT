@@ -4070,3 +4070,38 @@ one that actually answers "does this feel like a living political
 world" rather than "does the player have more verbs" — Specs 021-024
 (open dialogue, sieges, battle captures, marriage consequences and
 wider rumor spread) continue in the same direction.
+
+- **Implementation Spec 021 — `speak_to`** (§40, §83): the smallest
+  possible answer to "I should be able to just talk to someone." A new
+  `speak_to` command (`application/commands/dialogue.py`) checks that
+  speaker and listener are both alive and at the same location, then
+  records a `meeting` event carrying only who was involved, where, and an
+  optional free-text `topic` label the engine never interprets. Nothing
+  else. No relationship change, no knowledge gained, no RNG stream, no
+  new persistence model, no migration — it's the one command in the
+  whole system with zero domain-layer logic, because it isn't meant to
+  *decide* anything; it exists so Claude has a real, recorded event to
+  hang narration on, instead of either inventing dialogue outcomes out of
+  thin air (a direct violation of CLAUDE.md rule 4) or having no way to
+  represent a conversation happening at all.
+
+  The design constraint that shaped it: a lightweight talk tool is
+  exactly the kind of thing that quietly grows into a back door around
+  "no LLM output as authoritative state" if a future spec ever attaches
+  persuasion, relationship effects, or information transfer to it
+  directly. `speak_to` draws the line by construction, not convention —
+  the handler has no path to call `apply_relationship_change`, `record_
+  secret_knowledge`, or any other mutating service; a real outcome from a
+  conversation still has to go through `make_diplomatic_offer`, `start_
+  spy_mission`, or whatever system actually owns that kind of
+  consequence. `.claude/agents/game-master.md` spells this out for the
+  narrator: play the dialogue as richly as the scene wants, but never let
+  a conversation going well quietly stand in for the tool call that would
+  make an outcome real.
+
+  Verified against the real `gullet_jace_survives` scenario: Jacaerys
+  speaking to Corlys Velaryon (both at Dragonstone at campaign start)
+  produces a `meeting` event and — confirmed directly against the
+  database — zero relationship rows, zero side effects of any kind.
+
+Spec 022 (sieges) is next.

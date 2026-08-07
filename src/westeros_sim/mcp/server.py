@@ -11,13 +11,14 @@ This toolset is intentionally small (§39: "не давать Claude 100
 инструментов"): four read-only/action tools plus `make_diplomatic_offer`
 (Spec 013), `raise_army`/`move_army`/`engage_battle`/`query_known_army`
 (Spec 016), `start_assassination_plot`/`query_known_plot`/`query_known_
-threats` (Spec 018, the last added in Spec 020), and `start_spy_mission`/
-`query_known_secret`/`query_known_rumors_at` (Spec 019). Spec 020 adds
-no new tools — NPCs now pursue three more goal types (`improve_
-relationship`, `eliminate_rival`, `raise_army`) entirely through the
-strategic tick, the exact same commands these tools already expose, with
-no player action required. More tools are added by later specs as their
-domain systems land — `speak_to`, `issue_order`, and so on.
+threats` (Spec 018, the last added in Spec 020), `start_spy_mission`/
+`query_known_secret`/`query_known_rumors_at` (Spec 019), and `speak_to`
+(Spec 021, a no-mechanical-effect conversation tool for characterization).
+Spec 020 adds no new tools — NPCs now pursue three more goal types
+(`improve_relationship`, `eliminate_rival`, `raise_army`) entirely
+through the strategic tick, the exact same commands these tools already
+expose, with no player action required. More tools are added by later
+specs as their domain systems land.
 """
 
 from __future__ import annotations
@@ -267,5 +268,18 @@ def build_server(game: GameSession) -> MCPServer:
             rumor_predicate=rumor_predicate,
             rumor_value=rumor_value,
         )
+
+    @server.tool()
+    def speak_to(listener_id: str, topic: str | None = None) -> dict:
+        """Talk to another character — they must be alive and at your
+        current location. topic is an optional free-text label (e.g.
+        "the succession", "her father's death") for what the
+        conversation was about; the engine only records that it
+        happened, not any outcome. This never changes relationships or
+        reveals information on its own — it's for atmosphere and
+        characterization. Any real persuasion, offer, or discovery still
+        needs make_diplomatic_offer, start_spy_mission, or whatever tool
+        actually owns that kind of consequence."""
+        return commands.speak_to(game, listener_id, topic)
 
     return server

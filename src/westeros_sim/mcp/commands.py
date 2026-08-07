@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from westeros_sim.application.commands.advance_time import AdvanceTimeHandler
 from westeros_sim.application.commands.base import Command, execute_command
+from westeros_sim.application.commands.dialogue import SpeakToHandler
 from westeros_sim.application.commands.diplomacy import MakeDiplomaticOfferHandler
 from westeros_sim.application.commands.espionage import StartSpyMissionHandler
 from westeros_sim.application.commands.intrigue import StartAssassinationPlotHandler
@@ -247,4 +248,18 @@ def start_spy_mission(
     with Session(game.engine) as session:
         tx = SqlAlchemyWorldTransaction(session)
         result = execute_command(command, StartSpyMissionHandler(), tx)
+    return result.model_dump(mode="json")
+
+
+def speak_to(game: GameSession, listener_id: str, topic: str | None = None) -> dict[str, Any]:
+    command = Command(
+        command_id=f"cmd_{uuid.uuid4().hex}",
+        type="speak_to",
+        actor_id=game.player_character_id,
+        idempotency_key=f"idem_{uuid.uuid4().hex}",
+        payload={"listener_id": listener_id, "topic": topic},
+    )
+    with Session(game.engine) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(command, SpeakToHandler(), tx)
     return result.model_dump(mode="json")

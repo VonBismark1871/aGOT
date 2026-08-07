@@ -121,6 +121,15 @@ sequence):
   plot, mechanically real: verified end to end that 60 days of pure
   `advance_time`, no player commands at all, produces three separate
   autonomous assassination attempts against the player character.
+- **Spec 021 — `speak_to`**: a lightweight conversation command — checks
+  speaker and listener are alive and share a location, then records a
+  `meeting` event with an optional free-text `topic`. No relationship
+  change, no knowledge gained, nothing else — by construction, not
+  convention, so it can never become a back door around "no LLM output
+  as authoritative state." It exists purely so Claude has a real event to
+  narrate a conversation onto; any actual outcome (a persuaded ally, new
+  information) still requires `make_diplomatic_offer`, `start_spy_
+  mission`, or whatever tool owns that consequence.
 
 ## Playing
 

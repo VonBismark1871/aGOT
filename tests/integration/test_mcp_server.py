@@ -387,3 +387,16 @@ def test_spread_rumor_and_query_known_rumors_at_through_mcp_tools(game: GameSess
     # error, whether the mission succeeded (a rumor exists) or was
     # exposed instead (nothing to report).
     _call(game, "query_known_rumors_at", location_id="driftmark")
+
+
+def test_speak_to_is_callable_through_the_mcp_tool(game: GameSession) -> None:
+    result = _call(game, "speak_to", listener_id="corlys_velaryon", topic="the succession")
+    assert result["status"] == "success"
+    assert result["created_events"][0]["type"] == "meeting"
+    assert result["created_events"][0]["payload"] == {"topic": "the succession"}
+
+
+def test_speak_to_rejects_someone_not_at_the_same_location(game: GameSession) -> None:
+    server = build_server(game)
+    with pytest.raises(ToolError):
+        asyncio.run(server.call_tool("speak_to", {"listener_id": "aemond_targaryen"}))
