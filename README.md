@@ -33,9 +33,17 @@ sequence):
 - **Spec 007 — MCP Server**: `observe_current_scene`, `get_player_status`,
   `query_known_character`, `query_known_location`, `travel`,
   `advance_time` served over stdio (`uv run westeros mcp serve`).
+- **Spec 008 — Claude Play Profile**: `scripts/play` launches a Claude
+  Code session as the restricted `game-master` agent (no Write/Edit/Bash,
+  only the six MCP tools above), bootstrapping a campaign first if none
+  exists.
 
-No Claude Code wiring yet (`.claude/agents/game-master.md`,
-`scripts/play`) — that's Spec 008.
+## Playing
+
+```bash
+scripts/play                        # gullet_jace_survives, as jacaerys_velaryon
+scripts/play gullet_jace_survives corlys_velaryon  # any scenario, any in-play character id
+```
 
 ## Development
 

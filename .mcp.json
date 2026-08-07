@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "westeros": {
+      "command": "uv",
+      "args": [
+        "run",
+        "westeros",
+        "mcp",
+        "serve",
+        "--campaign",
+        "${WESTEROS_CAMPAIGN_PATH}",
+        "--player",
+        "${WESTEROS_PLAYER_CHARACTER_ID:-jacaerys_velaryon}"
+      ]
+    }
+  }
+}

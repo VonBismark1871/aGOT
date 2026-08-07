@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Launches PLAY MODE (docs/architecture.md §47-48): a Claude Code session
+# bound to the restricted `game-master` agent (.claude/agents/game-master.md)
+# and only the `westeros` MCP server (.mcp.json), scoped with
+# --strict-mcp-config so no other MCP server or broader tool grant can
+# leak into a play session. This is deliberately not the same invocation
+# as plain `claude` (development mode) — see §47.
+#
+# Usage:
+#   scripts/play [scenario_id] [player_character_id]
+#
+# Defaults to the gullet_jace_survives scenario and jacaerys_velaryon.
+# If no campaign.sqlite exists yet, one is bootstrapped first.
+
+set -euo pipefail
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+SCENARIO_ID="${1:-gullet_jace_survives}"
+PLAYER_CHARACTER_ID="${2:-jacaerys_velaryon}"
+
+LORE_PATH="data/lore.sqlite"
+CAMPAIGN_PATH="${WESTEROS_CAMPAIGN_PATH:-campaign.sqlite}"
+
+if [ ! -f "$LORE_PATH" ]; then
+  echo "Compiling lore..." >&2
+  uv run westeros lore compile
+fi
+
+if [ ! -f "$CAMPAIGN_PATH" ]; then
+  echo "No campaign at $CAMPAIGN_PATH — starting a new one from scenario '$SCENARIO_ID'." >&2
+  uv run westeros campaign new "$SCENARIO_ID" --output "$CAMPAIGN_PATH"
+fi
+
+export WESTEROS_CAMPAIGN_PATH="$CAMPAIGN_PATH"
+export WESTEROS_PLAYER_CHARACTER_ID="$PLAYER_CHARACTER_ID"
+
+exec claude --agent game-master --mcp-config .mcp.json --strict-mcp-config

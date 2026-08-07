@@ -3687,6 +3687,23 @@ This repository currently implements, in order:
   (that's Spec 011) — until then it's `query_world_truth` by another
   name; don't build player-facing secrecy on top of it.
 
-No gameplay logic yet beyond movement — Specs 008+ build the Claude play
-profile and everything after it on top of this foundation, in the order
-listed in §95.
+- **Implementation Spec 008 — Claude Play Profile** (§95): the two-mode
+  split from §47 is now real. `.claude/agents/game-master.md` restricts
+  play sessions to exactly the six MCP tools from Spec 007 — no Write, no
+  Edit, no Bash, no filesystem access, no other MCP server — and its
+  system prompt states the narration contract (§45) directly: flavour is
+  allowed, state is not; a tool result is the only source of truth, and a
+  missing tool ("negotiate", "raise an army", ...) must be named as
+  missing rather than narrated around. `.mcp.json` launches the `westeros`
+  MCP server with the campaign path and player character id read from
+  environment variables (`${WESTEROS_CAMPAIGN_PATH}`,
+  `${WESTEROS_PLAYER_CHARACTER_ID:-jacaerys_velaryon}`), which
+  `scripts/play` sets after bootstrapping a campaign if none exists yet.
+  `scripts/play` launches with `claude --agent game-master --mcp-config
+  .mcp.json --strict-mcp-config` — the last flag means even a stray
+  global/user MCP server config can't leak extra tools into a play
+  session (defense in depth, §50).
+
+No gameplay logic yet beyond movement — Specs 009+ build relationships,
+NPC goals, knowledge, memory, diplomacy, autonomous simulation, economy,
+and military on top of this foundation, in the order listed in §95.
