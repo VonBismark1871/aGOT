@@ -35,13 +35,27 @@ def proposal_utility(terms: OfferTerms) -> float:
     """How valuable the offer looks on its own terms, independent of who's
     asking. Deliberately simple weights — recognition and non-aggression
     are flat political value; gold's contribution diminishes and is
-    capped, so no sum of gold alone can substitute for an impossible ask."""
+    capped, so no sum of gold alone can substitute for an impossible ask.
+    Marriage outweighs everything else here — it's the single most
+    consequential dynastic offer this system models."""
     utility = 0.0
     if terms.recognition:
         utility += 20.0
     if terms.non_aggression:
         utility += 10.0
     utility += min(terms.gold_promised, 500.0) / 10.0
+    if terms.title_offered is not None:
+        utility += 55.0
+    if terms.marriage_offered:
+        utility += 60.0
+    if terms.betrothal_offered:
+        utility += 25.0
+    if terms.hostage_offered is not None:
+        utility += 18.0
+    if terms.military_support_pledged:
+        utility += 20.0
+    if terms.fleet_support_pledged:
+        utility += 15.0
     return utility
 
 

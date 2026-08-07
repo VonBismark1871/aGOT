@@ -77,6 +77,12 @@ def make_diplomatic_offer(
     recognition: bool = False,
     non_aggression: bool = False,
     gold_promised: float = 0.0,
+    title_offered: str | None = None,
+    marriage_offered: bool = False,
+    betrothal_offered: bool = False,
+    hostage_offered: str | None = None,
+    military_support_pledged: bool = False,
+    fleet_support_pledged: bool = False,
 ) -> dict[str, Any]:
     command = Command(
         command_id=f"cmd_{uuid.uuid4().hex}",
@@ -89,6 +95,12 @@ def make_diplomatic_offer(
                 "recognition": recognition,
                 "non_aggression": non_aggression,
                 "gold_promised": gold_promised,
+                "title_offered": title_offered,
+                "marriage_offered": marriage_offered,
+                "betrothal_offered": betrothal_offered,
+                "hostage_offered": hostage_offered,
+                "military_support_pledged": military_support_pledged,
+                "fleet_support_pledged": fleet_support_pledged,
             },
         },
     )

@@ -22,6 +22,7 @@ from westeros_sim.persistence.models.events import EventRow
 from westeros_sim.persistence.models.goals import GoalRow
 from westeros_sim.persistence.models.houses import HouseTreasuryRow
 from westeros_sim.persistence.models.knowledge import BeliefRow
+from westeros_sim.persistence.models.marriages import MarriageRow
 from westeros_sim.persistence.models.memory import MemoryRow
 from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.models.relationships import RelationshipRow
@@ -45,6 +46,7 @@ def check_invariants(session: Session) -> list[str]:
     violations.extend(_check_army_troop_counts_non_negative(session))
     violations.extend(_check_alive_dragons_have_location(session))
     violations.extend(_check_dragon_state_values_in_range(session))
+    violations.extend(_check_marriages_are_well_formed(session))
     return violations
 
 
@@ -179,6 +181,23 @@ def _check_alive_dragons_have_location(session: Session) -> list[str]:
     for state in session.execute(select(DragonStateRow)).scalars():
         if state.alive and state.location_id is None:
             violations.append(f"dragon {state.dragon_id} is alive but has no location")
+    return violations
+
+
+def _check_marriages_are_well_formed(session: Session) -> list[str]:
+    violations = []
+    married_to: dict[str, str] = {}
+    for marriage in session.execute(select(MarriageRow)).scalars():
+        if marriage.spouse_a_id == marriage.spouse_b_id:
+            violations.append(f"marriage {marriage.id} has the same character on both sides")
+        if marriage.status not in ("married", "betrothed"):
+            violations.append(f"marriage {marriage.id} has unknown status {marriage.status!r}")
+        if marriage.status != "married":
+            continue
+        for spouse_id in (marriage.spouse_a_id, marriage.spouse_b_id):
+            if spouse_id in married_to and married_to[spouse_id] != marriage.id:
+                violations.append(f"character {spouse_id} is married in more than one union")
+            married_to[spouse_id] = marriage.id
     return violations
 
 

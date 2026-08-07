@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from westeros_sim.application.commands.base import Command, execute_command
 from westeros_sim.application.commands.diplomacy import MakeDiplomaticOfferHandler
+from westeros_sim.application.services.marriages import get_active_marriage
 from westeros_sim.application.services.relationships import (
     apply_relationship_change,
     get_relationship,
@@ -18,6 +19,7 @@ from westeros_sim.domain.events import Event
 from westeros_sim.domain.time import GameDate
 from westeros_sim.persistence.models.characters import CharacterRow, CharacterStateRow
 from westeros_sim.persistence.models.houses import HouseTreasuryRow
+from westeros_sim.persistence.models.titles import TitleHolderRow
 from westeros_sim.persistence.transactions import SqlAlchemyWorldTransaction
 
 
@@ -214,3 +216,136 @@ def test_offer_to_self_is_rejected(seeded_engine) -> None:
                 MakeDiplomaticOfferHandler(),
                 tx,
             )
+
+
+# --- Implementation Spec 017: expanded offer terms ---------------------
+
+
+def test_accepted_title_offer_actually_transfers_the_title(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+    with Session(with_corlys) as session:
+        session.add(TitleHolderRow(title_id="lord_of_the_tides", holder_character_id="jacaerys"))
+        session.commit()
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(
+            _offer(title_offered="lord_of_the_tides"), MakeDiplomaticOfferHandler(), tx
+        )
+        assert result.status == "success"
+
+    with Session(with_corlys) as session:
+        holder = session.get(TitleHolderRow, "lord_of_the_tides")
+        assert holder.holder_character_id == "corlys"
+
+
+def test_title_offer_is_rejected_before_evaluation_if_sender_does_not_hold_it(
+    with_corlys,
+) -> None:
+    _seed_favorable_relationship(with_corlys)
+    with Session(with_corlys) as session:
+        session.add(TitleHolderRow(title_id="lord_of_the_tides", holder_character_id="corlys"))
+        session.commit()
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        with pytest.raises(PreconditionError, match="does not hold"):
+            execute_command(
+                _offer(title_offered="lord_of_the_tides"), MakeDiplomaticOfferHandler(), tx
+            )
+
+
+def test_accepted_marriage_offer_marries_both_characters(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(
+            _offer(marriage_offered=True), MakeDiplomaticOfferHandler(), tx
+        )
+        assert result.status == "success"
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        assert get_active_marriage(tx, "jacaerys") is not None
+        assert get_active_marriage(tx, "corlys") is not None
+        jace_to_corlys = get_relationship(tx, "jacaerys", "corlys")
+        assert jace_to_corlys.affection > 0.0
+
+
+def test_marriage_offer_is_rejected_if_sender_already_married(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+    with Session(with_corlys) as session:
+        session.add(
+            CharacterRow(id="baela", name="Baela Targaryen", sex="female", birth_year=114)
+        )
+        session.flush()
+        session.add(
+            CharacterStateRow(
+                character_id="baela", alive=True, location_id="dragonstone", health=0.9
+            )
+        )
+        session.commit()
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        event = Event(
+            id="evt_prior_marriage", type="diplomatic_agreement",
+            occurred_on=GameDate(year=130, moon=1, day=6),
+        )
+        tx.append_event(event)
+        from westeros_sim.application.services.marriages import create_marriage
+
+        create_marriage(tx, spouse_a_id="jacaerys", spouse_b_id="baela", source_event=event)
+        tx.commit()
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        with pytest.raises(PreconditionError, match="already married"):
+            execute_command(_offer(marriage_offered=True), MakeDiplomaticOfferHandler(), tx)
+
+
+def test_accepted_hostage_offer_relocates_and_marks_custody(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+    with Session(with_corlys) as session:
+        session.add(
+            CharacterRow(
+                id="joffrey", name="Joffrey Velaryon", sex="male", birth_year=117,
+                house_id="house_targaryen",
+            )
+        )
+        session.flush()
+        session.add(
+            CharacterStateRow(
+                character_id="joffrey", alive=True, location_id="dragonstone", health=0.9
+            )
+        )
+        session.commit()
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(
+            _offer(hostage_offered="joffrey"), MakeDiplomaticOfferHandler(), tx
+        )
+        assert result.status == "success"
+
+    with Session(with_corlys) as session:
+        state = session.get(CharacterStateRow, "joffrey")
+        assert state.held_by_house_id == "house_velaryon"
+        assert state.location_id == "dragonstone"  # corlys's own location
+
+
+def test_accepted_military_pledge_creates_an_obligation(with_corlys) -> None:
+    _seed_favorable_relationship(with_corlys)
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        result = execute_command(
+            _offer(military_support_pledged=True), MakeDiplomaticOfferHandler(), tx
+        )
+        assert result.status == "success"
+
+    with Session(with_corlys) as session:
+        tx = SqlAlchemyWorldTransaction(session)
+        jace_to_corlys = get_relationship(tx, "jacaerys", "corlys")
+        assert jace_to_corlys.obligation > 0.0

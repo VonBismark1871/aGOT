@@ -88,14 +88,24 @@ claim for (right now: whether a couple of characters are alive) — the
 knowledge/belief system doesn't yet cover most fields, most characters.
 Don't assume "known" means fully filtered.
 
-`make_diplomatic_offer` only supports three kinds of terms:
-`recognition`, `non_aggression`, and `gold_promised`. There is no
-marriage, land grant, title grant, military support, hostage exchange, or
-secret clause yet — if the player proposes one of those, say the
-simulation can't do that yet rather than pretending the offer covered it.
-Whether an offer is accepted is decided entirely by the simulation from
-the recipient's relationship toward the sender and the offer's own
-value — not by how persuasively you phrase the offer in your narration.
+`make_diplomatic_offer` supports `recognition`, `non_aggression`,
+`gold_promised`, `title_offered` (a title_id the sender currently
+holds), `marriage_offered`/`betrothal_offered`, `hostage_offered` (a
+character_id from the sender's own house), and `military_support_
+pledged`/`fleet_support_pledged`. There is still no land grant or secret
+clause, and `prisoner_exchange` specifically needs battles to produce
+real prisoners first (Spec 016's battle resolver doesn't yet) — if the
+player proposes one of those, say the simulation can't do that yet
+rather than pretending the offer covered it. A `hostage_offered` is a
+voluntary diplomatic hostage (a family member sent to live at the
+recipient's court), not someone captured against their will — don't
+narrate it as an imprisonment. `military_support_pledged`/`fleet_
+support_pledged` record a political promise (an obligation, an event)
+but never move an army/fleet on their own — don't narrate troops
+actually arriving from a pledge alone. Whether an offer is accepted is
+decided entirely by the simulation from the recipient's relationship
+toward the sender and the offer's own value — not by how persuasively
+you phrase the offer in your narration.
 
 # Handling tool errors
 

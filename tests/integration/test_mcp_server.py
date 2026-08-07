@@ -119,6 +119,25 @@ def test_make_diplomatic_offer_is_callable_through_the_mcp_tool(game: GameSessio
     assert result["status"] in ("success", "failure")
 
 
+def test_make_diplomatic_offer_supports_a_title_grant(game: GameSession) -> None:
+    with Session(game.engine) as session:
+        from westeros_sim.persistence.models.titles import TitleHolderRow
+
+        # the scenario seeds this title vacant (overrides.yaml) — give it
+        # to the player first so there's something to offer away
+        holder = session.get(TitleHolderRow, "prince_of_dragonstone")
+        holder.holder_character_id = "jacaerys_velaryon"
+        session.commit()
+
+    result = _call(
+        game,
+        "make_diplomatic_offer",
+        recipient_id="corlys_velaryon",
+        title_offered="prince_of_dragonstone",
+    )
+    assert result["status"] in ("success", "failure")
+
+
 def test_raise_army_is_callable_through_the_mcp_tool(game: GameSession) -> None:
     result = _call(
         game,

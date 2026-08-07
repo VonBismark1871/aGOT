@@ -11,7 +11,12 @@ follows the same pattern as relationships — always tied to the `Event`
 a memory is about. `economy.spend`/`deposit`/`transfer` are the only way
 `house_treasuries.gold` changes, and `spend` enforces solvency.
 `military.raise_army`/`start_army_movement`/`resolve_battle_between_armies`
-are the only way `armies`/`dragon_state` rows change.
+are the only way `armies`/`dragon_state` rows change. `titles.
+transfer_title`, `marriages.create_marriage`/`create_betrothal`, and
+`hostages.send_hostage` are the only way `title_holders`/`marriages`/
+`character_state.held_by_house_id` change (Spec 017) — all three are
+CLAUDE.md rule 3's named examples of domain functions the AI must never
+call directly.
 """
 
 from westeros_sim.application.services.economy import (
@@ -21,11 +26,17 @@ from westeros_sim.application.services.economy import (
     spend,
     transfer,
 )
+from westeros_sim.application.services.hostages import send_hostage
 from westeros_sim.application.services.knowledge import (
     get_belief,
     get_claim,
     get_claim_by_subject_predicate,
     record_belief,
+)
+from westeros_sim.application.services.marriages import (
+    create_betrothal,
+    create_marriage,
+    get_active_marriage,
 )
 from westeros_sim.application.services.memory import (
     form_memory,
@@ -47,19 +58,24 @@ from westeros_sim.application.services.relationships import (
     get_relationship,
     get_relationship_history,
 )
+from westeros_sim.application.services.titles import get_title_holder, transfer_title
 
 __all__ = [
     "apply_relationship_change",
     "check_solvency",
     "complete_army_arrival",
+    "create_betrothal",
+    "create_marriage",
     "deposit",
     "form_memory",
+    "get_active_marriage",
     "get_army",
     "get_belief",
     "get_claim",
     "get_claim_by_subject_predicate",
     "get_relationship",
     "get_relationship_history",
+    "get_title_holder",
     "get_treasury",
     "list_armies_at_location",
     "list_memories",
@@ -69,8 +85,10 @@ __all__ = [
     "record_belief",
     "resolve_battle_between_armies",
     "retrieve_relevant_memories",
+    "send_hostage",
     "spend",
     "start_army_movement",
     "start_travel",
     "transfer",
+    "transfer_title",
 ]

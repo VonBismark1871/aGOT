@@ -15,8 +15,9 @@ truth from what a character thinks is true (§14-16, Spec 011);
 (§29, §33, Spec 015); `armies` is army composition/morale/supply/fatigue/
 cohesion (§34, Spec 016); `dragons`/`dragon_state` are the same identity/
 mutable-state split as `characters`/`character_state`, applied to dragons
-(§36, Spec 016); `events` is the append-only ledger (§6, §20);
-`command_log` is every committed command (§6, §42).
+(§36, Spec 016); `marriages` tracks married/betrothed unions (§31, Spec
+017); `events` is the append-only ledger (§6, §20); `command_log` is
+every committed command (§6, §42).
 """
 
 from westeros_sim.persistence.models.activities import ActivityRow
@@ -30,6 +31,7 @@ from westeros_sim.persistence.models.goals import GoalRow
 from westeros_sim.persistence.models.houses import HouseTreasuryRow
 from westeros_sim.persistence.models.knowledge import BeliefRow, ClaimRow
 from westeros_sim.persistence.models.locations import LocationRow
+from westeros_sim.persistence.models.marriages import MarriageRow
 from westeros_sim.persistence.models.memory import MemoryRow
 from westeros_sim.persistence.models.military import ArmyRow
 from westeros_sim.persistence.models.relationships import RelationshipChangeRow, RelationshipRow
@@ -53,6 +55,7 @@ __all__ = [
     "GoalRow",
     "HouseTreasuryRow",
     "LocationRow",
+    "MarriageRow",
     "MemoryRow",
     "RelationshipChangeRow",
     "RelationshipRow",

@@ -3896,5 +3896,32 @@ listed in §95.
   swings it, all through the registered MCP tools.
 
 This completes every Implementation Spec through §95's own sequence
-(001-016). Sieges, intrigue, espionage, and the later phases (§89+) are
-explicitly future work, not gaps in what was promised here.
+(001-016). Everything below extends past that sequence, into the
+blueprint's later phases (§89+), per explicit user direction to keep
+building toward "полноценная стратегия" — political/diplomatic/intrigue
+freedom, not just the MVP loop.
+
+- **Implementation Spec 017 — Expanded Diplomacy** (§31): `OfferTerms`
+  grows from 3 of §31's twelve term types to 8 — `title_offered`,
+  `marriage_offered`, `betrothal_offered`, `hostage_offered`,
+  `military_support_pledged`, `fleet_support_pledged` join `recognition`/
+  `non_aggression`/`gold_promised`. `land` and `secret_clause` stay
+  unmodeled (no territory system, no Intrigue secrecy machinery yet); a
+  real `prisoner_exchange` needs battles to produce actual captures,
+  which Spec 016's resolver doesn't — all three documented as gaps, not
+  faked. Every new term with a real precondition is checked *before*
+  persuasion is evaluated, same pattern gold's solvency check set: a
+  `title_offered` the sender doesn't hold, a `marriage_offered` to
+  someone already married, a `hostage_offered` who isn't the sender's to
+  send, all raise `PreconditionError` before any roll happens.
+  `application/services/titles.py`'s `transfer_title` is CLAUDE.md rule
+  3's own named example (§41 explicitly lists `transfer_title()` among
+  the domain functions Claude must never call directly) made real — the
+  `title_holders` row only moves through it, only from an accepted
+  offer. `application/services/marriages.py` (`marriages` table, married
+  vs. betrothed) and `application/services/hostages.py`
+  (`character_state.held_by_house_id` — a voluntary diplomatic hostage,
+  not a captured prisoner) are the same shape. Verified end to end
+  against the real scenario: granting `prince_of_dragonstone` to Corlys
+  and betrothing Jacaerys to Baela both actually move the title and
+  create the marriage row, through the registered MCP tool.

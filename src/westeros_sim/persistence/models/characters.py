@@ -47,3 +47,10 @@ class CharacterStateRow(Base):
     own tracked entities are a later system."""
     current_activity: Mapped[str | None] = mapped_column(default=None)
     """Free-text placeholder until `Activity` (§24) lands in Spec 006."""
+    held_by_house_id: Mapped[str | None] = mapped_column(default=None)
+    """Not a foreign key — houses live in lore.sqlite, same relationship
+    `characters.house_id` already has. Set when this character is sent to
+    live at another house's court as a diplomatic hostage (§31's
+    "hostage", Implementation Spec 017) — a voluntary guarantee, not a
+    captured prisoner (§31's separate, still-unmodeled "prisoner_exchange"
+    would need battles to produce actual captures first)."""

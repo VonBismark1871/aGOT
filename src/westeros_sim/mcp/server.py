@@ -89,20 +89,41 @@ def build_server(game: GameSession) -> MCPServer:
         recognition: bool = False,
         non_aggression: bool = False,
         gold_promised: float = 0.0,
+        title_offered: str | None = None,
+        marriage_offered: bool = False,
+        betrothal_offered: bool = False,
+        hostage_offered: str | None = None,
+        military_support_pledged: bool = False,
+        fleet_support_pledged: bool = False,
     ) -> dict:
-        """Propose terms to another character: recognition (ask them to
-        recognize your claim/legitimacy), non_aggression, and/or a
-        gold_promised amount you'd pay them. Whether they accept is
-        decided by the simulation from their relationship toward you and
-        the offer's own value — not by how persuasively you phrase it.
-        Acceptance changes their trust/respect toward you and, if you
-        promised gold, your obligation toward them."""
+        """Propose terms to another character — combine any of:
+        recognition (ask them to recognize your claim/legitimacy),
+        non_aggression, gold_promised, title_offered (a title_id you
+        currently hold), marriage_offered/betrothal_offered (you and the
+        recipient), hostage_offered (a character_id from your own house
+        you'll send to live at their court), military_support_pledged,
+        fleet_support_pledged. Whether they accept is decided by the
+        simulation from their relationship toward you and the offer's
+        own value — not by how persuasively you phrase it. Every term
+        with a real precondition (can't offer gold you don't have, a
+        title you don't hold, marry someone already married, send a
+        hostage who isn't yours to send) is checked before the offer is
+        even evaluated. Acceptance applies every term's real effect
+        immediately: gold moves, the title transfers, the marriage/
+        betrothal is recorded, the hostage relocates — and adjusts
+        relationships accordingly."""
         return commands.make_diplomatic_offer(
             game,
             recipient_id,
             recognition=recognition,
             non_aggression=non_aggression,
             gold_promised=gold_promised,
+            title_offered=title_offered,
+            marriage_offered=marriage_offered,
+            betrothal_offered=betrothal_offered,
+            hostage_offered=hostage_offered,
+            military_support_pledged=military_support_pledged,
+            fleet_support_pledged=fleet_support_pledged,
         )
 
     @server.tool()

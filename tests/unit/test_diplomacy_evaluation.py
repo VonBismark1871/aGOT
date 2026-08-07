@@ -80,3 +80,40 @@ def test_proposal_utility_from_gold_is_capped() -> None:
     modest = proposal_utility(OfferTerms(gold_promised=500.0))
     enormous = proposal_utility(OfferTerms(gold_promised=50_000.0))
     assert modest == enormous
+
+
+def test_marriage_is_the_single_most_valuable_term() -> None:
+    marriage = proposal_utility(OfferTerms(marriage_offered=True))
+    title = proposal_utility(OfferTerms(title_offered="lord_of_the_tides"))
+    gold_capped = proposal_utility(OfferTerms(gold_promised=50_000.0))
+    assert marriage > title > gold_capped
+
+
+def test_betrothal_is_worth_less_than_marriage() -> None:
+    assert proposal_utility(OfferTerms(betrothal_offered=True)) < proposal_utility(
+        OfferTerms(marriage_offered=True)
+    )
+
+
+def test_offer_with_only_a_title_is_not_empty() -> None:
+    assert OfferTerms(title_offered="lord_of_the_tides").is_empty() is False
+
+
+def test_offer_with_only_a_hostage_is_not_empty() -> None:
+    assert OfferTerms(hostage_offered="some_character").is_empty() is False
+
+
+def test_offer_with_only_a_military_pledge_is_not_empty() -> None:
+    assert OfferTerms(military_support_pledged=True).is_empty() is False
+    assert OfferTerms(fleet_support_pledged=True).is_empty() is False
+
+
+def test_a_generous_marriage_offer_can_overcome_mild_resentment() -> None:
+    evaluation = evaluate_offer(
+        OfferTerms(marriage_offered=True, recognition=True),
+        trust=10.0,
+        respect=10.0,
+        resentment=10.0,
+        random_roll=0.0,
+    )
+    assert evaluation.accepted is True

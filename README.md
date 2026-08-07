@@ -78,6 +78,15 @@ sequence):
   on the location/scene queries. `gullet_jace_survives` starts with two
   post-Gullet garrisons and all five lore dragons docked at their riders.
   This completes every Implementation Spec through §95 (001-016).
+- **Spec 017 — Expanded Diplomacy**: `make_diplomatic_offer` now covers
+  8 of §31's 12 term types — title grants (`transfer_title`, CLAUDE.md
+  rule 3's own named example of an AI-forbidden domain function, now
+  real), marriage/betrothal, sending a diplomatic hostage, and
+  military/fleet support pledges — each checked for a real precondition
+  before persuasion is evaluated, and each with a real effect on
+  acceptance. `land`, `secret_clause`, and `prisoner_exchange` stay
+  documented gaps (no territory system, no Intrigue secrecy, no battle
+  captures yet).
 
 ## Playing
 
