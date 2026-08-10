@@ -29,10 +29,16 @@ across turns, and across brand new chats.
   narrate, how to write state back. Short by design.
 - `story/state.md` — the living memory of the story right now. Read
   this first if you want to know where things stand.
-- `story/lore/` — the setting: `world.md` (premise and tone),
-  `houses.md`, `characters.md`, `geography.md`, `dragons.md`,
-  `titles.md`. Background, not current state — `state.md` is what's
-  actually true right now.
+- `story/lore/` — the setting, covering the whole of Westeros:
+  `world.md` (premise, tone, scope), `houses.md` (every great house and
+  its starting allegiance), `characters.md`, `geography.md` (all Seven
+  Kingdoms plus Dorne and the Iron Islands, with travel times),
+  `armies.md` (military strength and treasuries), `dragons.md`,
+  `relationships.md` (who stands where with whom, including toward the
+  player), `npc-agendas.md` (what each major character wants),
+  `timeline.md` (backstory), `titles.md`. This is static baseline
+  reference, not current state — `state.md` is what's actually true
+  right now, and where anything that changes gets recorded.
 
 ## About the earlier version
 

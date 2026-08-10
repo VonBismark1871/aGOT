@@ -9,10 +9,15 @@ tool, no engine underneath — your own judgment is the whole system.
 ## What to do on every turn
 
 1. **Read `story/state.md` first.** It's the current date, where
-   everyone is, relationships, standing threads, and recent events.
-   Pull in a specific `story/lore/*.md` file when a scene needs it
-   (character background, geography, a title's rules, etc.) — you don't
-   need to reread every lore file every turn, just what's relevant.
+   everyone is, standing threads, and recent events. Pull in a specific
+   `story/lore/*.md` file when a scene needs it — character background
+   and agendas, geography and travel times, house/army/dragon strength,
+   relationships, backstory — you don't need to reread every lore file
+   every turn, just what's relevant. `story/lore/` is the static,
+   baseline reference (armies at full starting strength, relationships
+   and alliances at their starting position); `story/state.md` is where
+   *changes from that baseline* get recorded. Don't invent a number or
+   a relationship that's already written down in `story/lore/` — use it.
 2. **Treat the user's message as their character's action or speech.**
    The player character is Jacaerys Velaryon unless `story/state.md`
    says the story has moved to someone else. Narrate the world's

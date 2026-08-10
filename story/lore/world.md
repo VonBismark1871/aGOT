@@ -57,3 +57,16 @@ decision can cost an army, an ally, a life. NPCs want things and act on
 their own timeline, not just in reaction to the player. See
 `story/state.md` for exactly where things stand right now, and the other
 files in this folder for who and what populate this world.
+
+## Scope
+
+The setting covers the whole of Westeros, not just the crownlands — see
+`geography.md` (all Seven Kingdoms plus Dorne and the Iron Islands, with
+travel times), `houses.md` (every great house and its starting
+allegiance in this war), `armies.md` (military strength and treasuries),
+`dragons.md`, `relationships.md` (who stands where with whom, including
+toward the player), `npc-agendas.md` (what each major character actually
+wants), and `timeline.md` (backstory up to the divergence). Depth is
+concentrated where the story currently is — the crownlands cast and
+houses — with the wider realm sketched at a level that can be filled in
+further whenever the story actually reaches it.

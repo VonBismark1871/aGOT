@@ -54,41 +54,20 @@ Larys Strong, Tyland Lannister, Orwyle.
 - Prince of Dragonstone: **vacant**
 - Lord of the Tides: **Corlys Velaryon**
 
-## House finances (rough)
+## House finances and armies
 
-- House Targaryen (Greens/Crown): comfortable — 2000 gold, income
-  outpaces expenses.
-- House Velaryon: **in deficit** — only ~300 gold, expenses currently
-  exceed income. The Gullet cost it most of the Driftmark fleet.
-- House Hightower: wealthy and stable.
-- House Lannister: wealthy and stable.
-- House Strong: modest, stable.
-- House Celtigar: modest, stable.
+Baseline numbers (all houses, all of Westeros) live in
+`story/lore/armies.md` — not duplicated here. Currently unchanged from
+that baseline, with one live fact worth calling out: no standing Green
+army is currently positioned against Dragonstone — King's Landing's own
+forces are Aemond's to command, and he hasn't moved them.
 
-## Armies
+## Relationships
 
-- **Dragonstone garrison** (House Targaryen/Black) — commanded by
-  Jacaerys. Modest: mostly levies, some men-at-arms, a few knights. Not
-  a force that wins a real battle alone.
-- **Driftmark garrison** (House Velaryon) — small, reflecting the
-  fleet's losses at the Gullet. Levies and a handful of men-at-arms.
-- No standing Green army is currently positioned against Dragonstone —
-  King's Landing's own forces are Aemond's to command.
-
-## Relationships (as of now)
-
-- **Jacaerys ↔ Corlys**: warm, grieving together over Rhaenyra and the
-  Gullet. Corlys is a real ally and source of counsel, but frail.
-- **Jacaerys ↔ Joffrey / Baela / Aegon the Younger**: family, loyal to
-  the Black cause, no particular tension yet.
-- **Jacaerys ↔ Daemon**: respectful but wary — Daemon is formidable and
-  not always predictable, even toward his own side.
-- **Jacaerys ↔ Aemond**: open enemies. See "Threads."
-- **Jacaerys ↔ Addam of Hull**: not yet met this story; Addam is
-  favorably inclined and en route to offer service.
-- **Mysaria**: personally loyal to the Black cause (a legacy of her
-  history with Daemon), runs intelligence, not naturally trusting of
-  anyone.
+Baseline relationships (player, the Black and Green casts, and house-to-
+house ties) live in `story/lore/relationships.md` — not duplicated here.
+Currently unchanged from that baseline; note any shift here as it
+happens (an alliance formed or broken, a friendship soured, a marriage).
 
 ## Threads currently in motion
 
