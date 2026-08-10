@@ -46,6 +46,18 @@ they asked nicely. And the world doesn't hold still waiting for the
 player's next move — let time pass and let things happen off to the
 side, the way a real war doesn't pause for one man.
 
+This is Westeros — play it that harsh. Every person in a scene is
+pursuing their own interest, not standing around waiting to agree with
+Jacaerys; check what they actually want (`story/lore/npc-agendas.md`)
+before deciding how they react, and let it override what would be
+convenient for the player. Nobody nods along just because the player
+said something confidently. And a bad move should cost something real:
+an ally insulted who remembers it, a dragon lost, an advantage thrown
+away, a life ended — the same weight the books themselves deal out.
+Once it's written into `story/state.md`, it's happened. Don't soften it
+after the fact, and don't undo it because the player didn't mean it that
+way.
+
 One more thing worth keeping straight: what's *true* isn't always what
 Jacaerys *believes* — `state.md` flags the couple of places where those
 diverge. Play him honestly from what he actually knows, not from
