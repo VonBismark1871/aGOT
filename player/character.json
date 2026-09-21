@@ -1,0 +1,48 @@
+{
+  "name": "Aegon Targaryen, the Sixth of His Name",
+  "age": 16,
+  "gender": "male",
+  "background": "Raised in exile by the Golden Company. Trained in arms, languages, statecraft. Never set foot in Westeros until the invasion.",
+  "house": "Targaryen",
+  "sigil": "Three-headed dragon",
+  "words": "Fire and Blood",
+  "location": "Storm's End (occupied)",
+  "claim": "Legitimate son of Rhaegar Targaryen and Elia Martell (as far as the realm knows)",
+  "attributes": {
+    "STR": 7,
+    "AGI": 7,
+    "CUN": 8,
+    "PRE": 8,
+    "KNO": 7
+  },
+  "derived": {
+    "HP": 24,
+    "HP_max": 24,
+    "Gold_dragons": 500,
+    "Silver_stags": 2000,
+    "Copper_stars": 0
+  },
+  "skills": [
+    "Swordplay (Valyrian steel)",
+    "Mounted combat",
+    "Languages (Common, High Valyrian, Dothrak)",
+    "Political negotiation",
+    "Strategy and tactics"
+  ],
+  "inventory": [
+    "Blackfyre (or a Valyrian steel sword)",
+    "House sigil ring",
+    "Golden Company banner"
+  ],
+  "forces": {
+    "Golden_Company": 8000,
+    "Loyal_lords": "Variable (see world_state)",
+    "Mercenaries_available": "Limited by gold"
+  },
+  "titles": [
+    "Rightful King of the Seven Kingdoms (claimed)",
+    "Lord of Storm's End (occupied)",
+    "Protector of the Realm (self-proclaimed)"
+  ],
+  "status": "war"
+}

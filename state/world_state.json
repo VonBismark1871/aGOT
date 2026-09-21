@@ -1,0 +1,38 @@
+{
+  "date_ingame": "305 AC, late summer",
+  "king": "CONTESTED",
+  "claimants": [
+    "Daenerys Targaryen (Dragonstone, 3 dragons)",
+    "Aegon Targaryen VI (Storm's End, Golden Company)",
+    "Fragments of Baratheon claim (weak)"
+  ],
+  "state": "CIVIL WAR II — The realm in ruins after Five Kings' War",
+  "active_threats": [
+    "Three dragon-riders tearing apart the Seven Kingdoms",
+    "Dornish loyalists (Aegon has Dornish blood through mother)",
+    "Lannister remnants in the West (weakened but dangerous)",
+    "Vale fragmented after Littlefinger's rule",
+    "North under new rule; Stark name destroyed",
+    "Riverlands devastated — easy to control, impossible to supply",
+    "The Iron Islands claim the Reach and harass shipping"
+  ],
+  "completed_quests": [],
+  "active_quests": [],
+  "notable_deaths": [
+    "Ned Stark (beheaded 298 AC)",
+    "Robb Stark (Red Wedding 299 AC)",
+    "Tywin Lannister (shot by Tyrion, ended Five Kings' War)",
+    "Robert Baratheon (died 298 AC)",
+    "Hundreds of thousands in the war"
+  ],
+  "world_events": [
+    "Daenerys Targaryen invaded with dragons from the east (months ago)",
+    "Aegon Targaryen declared his claim from exile; took Storm's End by force",
+    "The Golden Company switched sides and backs Aegon",
+    "King's Landing holds, defended by loyal lions (for now)",
+    "The Reach bleeds from war and dragon fire",
+    "Vale isolates itself behind the Mountains",
+    "Dorne quietly considers Aegon's claim (he is half-Dornish)"
+  ],
+  "session_count": 0
+}

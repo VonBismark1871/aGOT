@@ -1,0 +1,21 @@
+{
+  "houses": {
+    "Stark": 0,
+    "Lannister": 0,
+    "Baratheon": 0,
+    "Tully": 0,
+    "Tyrell": 0,
+    "Greyjoy": 0,
+    "Martell": 0,
+    "Targaryen": 0,
+    "Arryn": 0
+  },
+  "factions": {
+    "Night's Watch": 0,
+    "Faith of the Seven": 0,
+    "Small Council": 0,
+    "City Watch (Gold Cloaks)": 0,
+    "Golden Company": 0
+  },
+  "note": "Scale: -100 (blood enemy) to +100 (sworn ally). 0 = unknown/neutral."
+}
